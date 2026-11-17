@@ -1,0 +1,390 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Pengguna | Admin Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin Panel</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">≡ƒÅá</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan"   href="pesanan.html"><span class="icon">≡ƒôª</span> Semua Pesanan</a>
+      <a class="nav-item" id="nav-users"     href="users.html"><span class="icon">≡ƒæÑ</span> Kelola Pengguna</a>
+      <a class="nav-item" id="nav-kantin"    href="kantin.html"><span class="icon">≡ƒÅ¬</span> Kelola Kantin</a>
+      <a class="nav-item" id="nav-profil"    href="profil.html"><span class="icon">≡ƒæñ</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">ΓÇö</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">ΓÇö</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">≡ƒÜ¬</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">Γÿ░</button>
+      <span class="topbar-title">Kelola Pengguna</span>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Tambah User</button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Filter & Search -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+        <input class="form-control" id="searchInput" placeholder="≡ƒöì  Cari nama / email..." style="max-width:280px" oninput="renderTable()">
+        <select class="form-control" id="roleFilter" style="max-width:160px" onchange="renderTable()">
+          <option value="">Semua Role</option>
+          <option value="pembeli">Pembeli</option>
+          <option value="pengelola">Pengelola</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama</th>
+                <th>Email</th>
+                <th>NIM</th>
+                <th>Role</th>
+                <th>Tipe</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="userTable">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted)">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal-backdrop" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Tambah User Baru</span>
+      <button class="modal-close" onclick="closeAddModal()">Γ£ò</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Nama Lengkap *</label>
+        <input class="form-control" id="addNama" placeholder="Nama lengkap">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input class="form-control" id="addEmail" type="email" placeholder="email@contoh.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">NIM (opsional)</label>
+        <input class="form-control" id="addNim" placeholder="Nomor Induk Mahasiswa">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Role *</label>
+          <select class="form-control" id="addRole" onchange="toggleBuyerType()">
+            <option value="pembeli">Pembeli</option>
+            <option value="pengelola">Pengelola</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-group" id="buyerTypeGroup">
+          <label class="form-label">Tipe Pembeli</label>
+          <select class="form-control" id="addBuyerType">
+            <option value="mahasiswa">Mahasiswa</option>
+            <option value="dosen">Dosen</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <input class="form-control" id="addPassword" type="password" placeholder="Min. 8 karakter">
+      </div>
+      <div class="alert" id="addAlert"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeAddModal()">Batal</button>
+      <button class="btn btn-primary" onclick="createUser()">Buat User</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Edit Pengguna</span>
+      <button class="modal-close" onclick="closeEdit()">Γ£ò</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editUserId">
+      <div class="form-group">
+        <label class="form-label">Nama</label>
+        <input class="form-control" id="editNama">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-control" id="editEmail" type="email">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select class="form-control" id="editRole">
+            <option value="pembeli">Pembeli</option>
+            <option value="pengelola">Pengelola</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="editActive">
+            <option value="1">Aktif</option>
+            <option value="0">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="alert" id="editAlert"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeEdit()">Batal</button>
+      <button class="btn btn-primary" onclick="saveUser()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete Modal -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <span class="modal-title">Hapus Pengguna</span>
+      <button class="modal-close" onclick="closeDelete()">Γ£ò</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px">Yakin ingin menghapus pengguna <strong id="deleteUserName"></strong>? Tindakan ini tidak dapat dibatalkan.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeDelete()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">≡ƒÅá</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">≡ƒôª</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item active" href="users.html"><span class="bn-icon">≡ƒæÑ</span><span class="bn-label">Users</span></a>
+  <a class="bottom-nav-item" href="kantin.html"><span class="bn-icon">≡ƒÅ¬</span><span class="bn-label">Kantin</span></a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">≡ƒæñ</span><span class="bn-label">Profil</span></a>
+</nav>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let allUsers = [];
+let deleteTargetId = null;
+
+(async () => {
+  const user = await requireLogin("admin");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-users");
+  await loadUsers();
+})();
+
+async function loadUsers() {
+  const res  = await fetch("/api/users/index.php", { credentials: "same-origin" });
+  const data = await res.json();
+  allUsers   = data.data || [];
+  renderTable();
+}
+
+function renderTable() {
+  const q    = document.getElementById("searchInput").value.toLowerCase();
+  const role = document.getElementById("roleFilter").value;
+
+  let list = allUsers;
+  if (q)    list = list.filter(u => u.nama.toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+  if (role) list = list.filter(u => u.role === role);
+
+  const tbody = document.getElementById("userTable");
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">Pengguna tidak ditemukan.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((u, i) => `
+    <tr>
+      <td style="color:var(--text-muted);font-size:12px">${i + 1}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="avatar" style="width:30px;height:30px;font-size:12px">${u.nama.charAt(0).toUpperCase()}</div>
+          <span style="font-weight:600">${u.nama}</span>
+        </div>
+      </td>
+      <td style="font-size:13px">${u.email}</td>
+      <td style="font-size:13px;color:var(--text-muted)">${u.nim || 'ΓÇö'}</td>
+      <td><span class="badge badge-${u.role}">${u.role}</span></td>
+      <td style="font-size:12px;color:var(--text-muted)">${u.buyer_type || 'ΓÇö'}</td>
+      <td>
+        <span class="badge" style="background:${u.is_active ? 'var(--success-light)' : 'var(--danger-light)'};color:${u.is_active ? 'var(--success)' : 'var(--danger)'}">
+          ${u.is_active ? 'Aktif' : 'Nonaktif'}
+        </span>
+      </td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-outline btn-sm" onclick="openEdit(${u.id})">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="openDelete(${u.id}, '${u.nama.replace(/'/g,"\\'")}')">Hapus</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+// ΓöÇΓöÇ Add User ΓöÇΓöÇ
+function openAddModal() {
+  document.getElementById("addNama").value     = "";
+  document.getElementById("addEmail").value    = "";
+  document.getElementById("addNim").value      = "";
+  document.getElementById("addRole").value     = "pembeli";
+  document.getElementById("addBuyerType").value= "mahasiswa";
+  document.getElementById("addPassword").value = "";
+  document.getElementById("addAlert").className = "alert";
+  toggleBuyerType();
+  document.getElementById("addModal").classList.add("show");
+}
+function closeAddModal() { document.getElementById("addModal").classList.remove("show"); }
+
+function toggleBuyerType() {
+  const role = document.getElementById("addRole").value;
+  document.getElementById("buyerTypeGroup").style.display = role === "pembeli" ? "" : "none";
+}
+
+async function createUser() {
+  const nama       = document.getElementById("addNama").value.trim();
+  const email      = document.getElementById("addEmail").value.trim();
+  const nim        = document.getElementById("addNim").value.trim();
+  const role       = document.getElementById("addRole").value;
+  const buyer_type = document.getElementById("addBuyerType").value;
+  const password   = document.getElementById("addPassword").value;
+  const alertEl    = document.getElementById("addAlert");
+
+  if (!nama || !email || !password || !role) {
+    alertEl.textContent = "Nama, email, password, dan role wajib diisi.";
+    alertEl.className   = "alert alert-error show";
+    return;
+  }
+  if (password.length < 8) {
+    alertEl.textContent = "Password minimal 8 karakter.";
+    alertEl.className   = "alert alert-error show";
+    return;
+  }
+  alertEl.className = "alert";
+
+  try {
+    const res  = await fetch("/api/users/index.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ nama, email, nim: nim || undefined, password, role, buyer_type })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast("User berhasil dibuat.");
+    closeAddModal();
+    await loadUsers();
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className   = "alert alert-error show";
+  }
+}
+
+// ΓöÇΓöÇ Edit User ΓöÇΓöÇ
+function openEdit(id) {
+  const u = allUsers.find(u => String(u.id) === String(id));
+  if (!u) return;
+  document.getElementById("editUserId").value  = u.id;
+  document.getElementById("editNama").value    = u.nama;
+  document.getElementById("editEmail").value   = u.email;
+  document.getElementById("editRole").value    = u.role;
+  document.getElementById("editActive").value  = u.is_active;
+  document.getElementById("editAlert").className = "alert";
+  document.getElementById("editModal").classList.add("show");
+}
+function closeEdit() { document.getElementById("editModal").classList.remove("show"); }
+
+async function saveUser() {
+  const id        = document.getElementById("editUserId").value;
+  const nama      = document.getElementById("editNama").value.trim();
+  const email     = document.getElementById("editEmail").value.trim();
+  const role      = document.getElementById("editRole").value;
+  const is_active = parseInt(document.getElementById("editActive").value);
+  const alertEl   = document.getElementById("editAlert");
+
+  if (!nama || !email) {
+    alertEl.textContent = "Nama dan email wajib diisi.";
+    alertEl.className   = "alert alert-error show";
+    return;
+  }
+  alertEl.className = "alert";
+
+  try {
+    const res  = await fetch(`/api/users/index.php?id=${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ nama, email, role, is_active })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast("Data pengguna berhasil diperbarui.");
+    closeEdit();
+    await loadUsers();
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className   = "alert alert-error show";
+  }
+}
+
+// ΓöÇΓöÇ Delete User ΓöÇΓöÇ
+function openDelete(id, nama) {
+  deleteTargetId = id;
+  document.getElementById("deleteUserName").textContent = nama;
+  document.getElementById("deleteModal").classList.add("show");
+}
+function closeDelete() { document.getElementById("deleteModal").classList.remove("show"); deleteTargetId = null; }
+
+async function confirmDelete() {
+  if (!deleteTargetId) return;
+  try {
+    const res  = await fetch(`/api/users/index.php?id=${deleteTargetId}`, {
+      method: "DELETE", credentials: "same-origin"
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast("Pengguna berhasil dihapus.");
+    closeDelete();
+    await loadUsers();
+  } catch (err) {
+    showToast(err.message, "error");
+    closeDelete();
+  }
+}
+</script>
+</body>
+</html>

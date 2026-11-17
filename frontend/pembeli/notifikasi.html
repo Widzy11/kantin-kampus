@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifikasi | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu Utama</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-menu" href="menu.html"><span class="icon">🍱</span> Pesan Makanan</a>
+      <a class="nav-item" id="nav-riwayat" href="riwayat.html"><span class="icon">📋</span> Riwayat Pesanan</a>
+      <a class="nav-item" id="nav-notif" href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Notifikasi</span>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" onclick="markAllRead()">Tandai Semua Dibaca</button>
+      </div>
+    </header>
+    <div class="page-body">
+      <div class="card">
+        <div id="notifList"><p style="text-align:center;padding:30px;color:var(--text-muted)">Memuat...</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let currentUser = null;
+
+(async () => {
+  const user = await requireLogin("pembeli");
+  if (!user) return;
+  currentUser = user;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-notif");
+  await loadNotif();
+})();
+
+async function loadNotif() {
+  try {
+    const res  = await fetch(`/api/notifikasi/index.php?user_id=${currentUser.id}`, {
+      headers: authHeaders(),
+      credentials: "same-origin"
+    });
+    const data = await res.json();
+    const list = document.getElementById("notifList");
+    if (!data.data?.length) {
+      list.innerHTML = `<div class="empty-state">
+        <div class="empty-icon">🔔</div>
+        <div class="empty-title">Belum ada notifikasi</div>
+        <div class="empty-desc">Notifikasi tentang pesanan dan pembayaranmu akan muncul di sini.</div>
+      </div>`;
+      return;
+    }
+    list.innerHTML = data.data.map(n => `
+      <div style="display:flex;gap:14px;padding:16px;border-bottom:1px solid var(--border);${n.is_read==0?'background:#f0faf5':''};border-radius:8px;margin-bottom:4px">
+        <span style="font-size:24px">🔔</span>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:700;margin-bottom:3px">${n.judul}</div>
+          <div style="font-size:13px;color:var(--text-muted)">${n.pesan}</div>
+          <div style="font-size:11px;color:#aab;margin-top:5px">${timeAgo(n.created_at)}</div>
+        </div>
+        ${n.is_read==0?'<span style="width:8px;height:8px;background:var(--primary);border-radius:50%;flex-shrink:0;margin-top:5px"></span>':''}
+      </div>
+    `).join("");
+  } catch (err) {
+    document.getElementById("notifList").innerHTML =
+      `<div class="empty-state"><div class="empty-icon">⚠️</div><p>Gagal memuat notifikasi.</p></div>`;
+  }
+}
+
+async function markAllRead() {
+  await fetch(`/api/notifikasi/index.php?user_id=${currentUser?.id}`, {
+    method:"PUT", headers: authHeaders(), credentials:"same-origin"
+  });
+  showToast("Semua notifikasi ditandai dibaca.");
+  await loadNotif();
+}
+</script>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html">
+    <span class="bn-icon">🏠</span>
+    <span class="bn-label">Beranda</span>
+  </a>
+  <a class="bottom-nav-item" href="menu.html">
+    <span class="bn-icon">🍱</span>
+    <span class="bn-label">Pesan</span>
+  </a>
+  <a class="bottom-nav-item" href="riwayat.html">
+    <span class="bn-icon">📋</span>
+    <span class="bn-label">Pesanan</span>
+  </a>
+  <a class="bottom-nav-item active" href="notifikasi.html">
+    <span class="bn-icon">🔔</span>
+    <span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html">
+    <span class="bn-icon">👤</span>
+    <span class="bn-label">Profil</span>
+  </a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,39 @@
+import jwt from 'jsonwebtoken';
+import db from '../config/database.js';
+
+const cookieName = process.env.COOKIE_NAME || 'kantin_session';
+export function setSessionCookie(res, token) {
+  res.cookie(cookieName, token, {
+    httpOnly: true, secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax', path: '/', maxAge: 8 * 60 * 60 * 1000
+  });
+}
+export function clearSessionCookie(res) {
+  res.clearCookie(cookieName, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' });
+}
+export async function authenticate(req, res, next) {
+  try {
+    const token = req.cookies?.[cookieName] || (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!token) return res.status(401).json({ success:false, message:'Silakan login terlebih dahulu.' });
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    const [sessions] = await db.execute(
+      `SELECT s.id_sesi, u.id, u.nim, u.nama, u.email, u.role, u.buyer_type, u.is_active
+       FROM t_sesi s JOIN users u ON u.id = s.user_id
+       WHERE s.id_sesi = ? AND s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.is_active = 1`,
+      [payload.sid, payload.sub]
+    );
+    if (!sessions.length) return res.status(401).json({ success:false, message:'Sesi tidak berlaku. Silakan login kembali.' });
+    req.user = sessions[0];
+    // Legacy controllers are only allowed to consume identity from the verified session.
+    req.headers['x-user-id'] = String(req.user.id);
+    req.headers['x-role'] = req.user.role;
+    next();
+  } catch {
+    return res.status(401).json({ success:false, message:'Autentikasi tidak valid atau sesi kedaluwarsa.' });
+  }
+}
+export function allowRoles(...roles) {
+  return (req,res,next) => roles.includes(req.user?.role)
+    ? next()
+    : res.status(403).json({success:false,message:'Anda tidak memiliki hak akses untuk tindakan ini.'});
+}

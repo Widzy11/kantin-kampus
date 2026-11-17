@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lacak Pesanan | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    /* ── Progress Tracker ───────────────────────────────────── */
+    .tracker-wrap {
+      padding: 24px 0 8px;
+      overflow-x: auto;
+    }
+    .tracker {
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      min-width: 420px;
+      position: relative;
+    }
+    .tracker-step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      position: relative;
+      z-index: 1;
+    }
+    /* connecting line between steps */
+    .tracker-step + .tracker-step::before {
+      content: '';
+      position: absolute;
+      top: 20px;
+      right: 50%;
+      left: calc(-50% + 20px);
+      height: 3px;
+      background: var(--border);
+      transition: background .4s;
+      z-index: 0;
+    }
+    .tracker-step.done + .tracker-step::before,
+    .tracker-step.active + .tracker-step::before {
+      background: var(--primary);
+    }
+    .tracker-step.done + .tracker-step.active::before {
+      background: var(--primary);
+    }
+
+    .step-circle {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--border);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+      border: 3px solid var(--border);
+      transition: .3s;
+      position: relative;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+    .tracker-step.done .step-circle {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .tracker-step.active .step-circle {
+      background: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(39,115,77,.18);
+      animation: pulse-ring 2s infinite;
+    }
+    .tracker-step.active .step-circle .step-icon {
+      animation: bounce-icon 1.5s infinite;
+    }
+    @keyframes pulse-ring {
+      0%   { box-shadow: 0 0 0 0   rgba(39,115,77,.35); }
+      70%  { box-shadow: 0 0 0 8px rgba(39,115,77,0);   }
+      100% { box-shadow: 0 0 0 0   rgba(39,115,77,0);   }
+    }
+    @keyframes bounce-icon {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-3px); }
+    }
+    .step-icon {
+      font-size: 18px;
+      line-height: 1;
+    }
+    .tracker-step.done .step-icon::after {
+      /* small checkmark overlay handled via text */
+    }
+
+    .step-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 8px;
+      text-align: center;
+      max-width: 70px;
+      line-height: 1.3;
+    }
+    .tracker-step.done .step-label   { color: var(--primary); }
+    .tracker-step.active .step-label { color: var(--primary); font-weight: 700; }
+
+    .step-time {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      text-align: center;
+      max-width: 70px;
+      line-height: 1.3;
+      min-height: 14px;
+    }
+    .tracker-step.active .step-time  { color: var(--primary); font-weight: 600; }
+
+    /* ── Info Panel ─────────────────────────────────────────── */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label { color: var(--text-muted); font-weight: 500; }
+    .info-val   { font-weight: 700; text-align: right; }
+
+    /* ── Payment Status Block ───────────────────────────────── */
+    .pay-block {
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .pay-block.lunas {
+      background: var(--success-light);
+      border: 1px solid #b8f0d5;
+    }
+    .pay-block.belum {
+      background: var(--warning-light);
+      border: 1px solid #fde68a;
+    }
+    .pay-icon { font-size: 32px; line-height: 1; }
+    .pay-title { font-size: 14px; font-weight: 700; }
+    .pay-sub   { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── Estimasi block ─────────────────────────────────────── */
+    .estimasi-block {
+      background: var(--primary-light);
+      border: 1px solid #c3e6d2;
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    /* ── Item list ──────────────────────────────────────────── */
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-name { font-weight: 600; }
+    .item-qty  { color: var(--text-muted); font-size: 12px; margin-top: 1px; }
+    .item-price{ font-weight: 700; color: var(--primary); }
+
+    /* ── Refresh indicator ──────────────────────────────────── */
+    #refreshBar {
+      height: 3px;
+      background: var(--primary);
+      border-radius: 2px;
+      transition: width linear;
+    }
+    #refreshWrap {
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    /* ── Selesai confetti-ish banner ────────────────────────── */
+    .done-banner {
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #27734d, #1c583a);
+      border-radius: 12px;
+      color: #fff;
+      margin-bottom: 20px;
+    }
+    .done-banner .done-emoji { font-size: 48px; margin-bottom: 8px; }
+    .done-banner h3 { font-size: 18px; font-weight: 800; margin-bottom: 4px; }
+    .done-banner p  { font-size: 13px; opacity: .85; }
+
+    /* ── Dibatalkan banner ──────────────────────────────────── */
+    .cancel-banner {
+      text-align: center;
+      padding: 20px;
+      background: var(--danger-light);
+      border: 1px solid #fbd5d5;
+      border-radius: 12px;
+      color: var(--danger);
+      margin-bottom: 20px;
+    }
+    .cancel-banner .cancel-emoji { font-size: 40px; margin-bottom: 8px; }
+
+    @media (max-width: 480px) {
+      .step-label { font-size: 10px; max-width: 56px; }
+      .step-circle{ width: 34px; height: 34px; }
+      .step-icon  { font-size: 15px; }
+      .tracker    { min-width: 300px; }
+      .tracker-step + .tracker-step::before { top: 17px; }
+    }
+  </style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">K</div>
+      <span>Kantin<span class="brand-light">Kampus</span></span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu Utama</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-menu" href="menu.html"><span class="icon">🍱</span> Pesan Makanan</a>
+      <a class="nav-item" id="nav-riwayat" href="riwayat.html"><span class="icon">📋</span> Riwayat Pesanan</a>
+      <a class="nav-item" id="nav-notif" href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title" id="topbarTitle">Lacak Pesanan</span>
+      <div class="topbar-actions">
+        <a href="riwayat.html" class="btn btn-outline btn-sm">← Riwayat</a>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Loading state -->
+      <div id="loadingState" style="text-align:center;padding:60px 20px;color:var(--text-muted)">
+        <div style="font-size:40px;margin-bottom:12px">🔍</div>
+        <div style="font-weight:700;margin-bottom:6px">Memuat data pesanan...</div>
+      </div>
+
+      <!-- Error state -->
+      <div id="errorState" style="display:none" class="empty-state">
+        <div class="empty-icon">⚠️</div>
+        <div class="empty-title">Pesanan tidak ditemukan</div>
+        <div class="empty-desc">Periksa kembali ID pesanan atau buka halaman riwayat.</div>
+        <div class="empty-action"><a href="riwayat.html" class="btn btn-primary">📋 Riwayat Pesanan</a></div>
+      </div>
+
+      <!-- Main content -->
+      <div id="trackingContent" style="display:none;max-width:640px;margin:0 auto">
+
+        <!-- Selesai banner -->
+        <div id="selesaiBanner" class="done-banner" style="display:none">
+          <div class="done-emoji">🎉</div>
+          <h3>Pesanan Selesai!</h3>
+          <p>Terima kasih sudah memesan di Kantin Kampus.</p>
+        </div>
+
+        <!-- Dibatalkan banner -->
+        <div id="batalBanner" class="cancel-banner" style="display:none">
+          <div class="cancel-emoji">❌</div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px">Pesanan Dibatalkan</div>
+          <div style="font-size:13px">Pesanan ini telah dibatalkan.</div>
+        </div>
+
+        <!-- Progress Tracker Card -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header" style="margin-bottom:4px">
+            <div>
+              <div class="card-title" id="kodeLabel">—</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px" id="kantinLabel">—</div>
+            </div>
+            <span class="live-dot" id="liveIndicator">Live</span>
+          </div>
+
+          <!-- Auto-refresh progress bar -->
+          <div id="refreshWrap" title="Refresh otomatis setiap 5 detik">
+            <div id="refreshBar" style="width:100%"></div>
+          </div>
+
+          <!-- The stepper -->
+          <div class="tracker-wrap">
+            <div class="tracker" id="trackerSteps">
+              <!-- steps injected by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Estimasi waktu -->
+        <div id="estimasiBlock" class="estimasi-block" style="display:none">
+          <span style="font-size:28px">⏱️</span>
+          <div>
+            <div style="font-size:13px;font-weight:700;color:var(--primary)">Estimasi Waktu</div>
+            <div style="font-size:13px;margin-top:2px" id="estimasiText">—</div>
+          </div>
+        </div>
+
+        <!-- Payment status block -->
+        <div id="payBlock" class="pay-block belum" style="margin-bottom:16px">
+          <div class="pay-icon" id="payIcon">💳</div>
+          <div style="flex:1">
+            <div class="pay-title" id="payTitle">—</div>
+            <div class="pay-sub" id="paySub">—</div>
+          </div>
+          <div id="payBadgeWrap"></div>
+        </div>
+
+        <!-- Order info -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:14px">Info Pesanan</div>
+          <div id="infoRows">
+            <!-- injected -->
+          </div>
+        </div>
+
+        <!-- Item list -->
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title" style="margin-bottom:14px">Item Pesanan</div>
+          <div id="itemList">
+            <!-- injected -->
+          </div>
+          <div style="display:flex;justify-content:space-between;padding-top:12px;margin-top:4px;border-top:1px solid var(--border)">
+            <span style="font-size:14px;font-weight:700">Total</span>
+            <span style="font-size:14px;font-weight:800;color:var(--primary)" id="totalHarga">—</span>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div id="actionBtns" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+          <!-- injected -->
+        </div>
+
+      </div><!-- /trackingContent -->
+    </div><!-- /page-body -->
+  </div>
+</div>
+
+<!-- Modal QR Code -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal" style="max-width:320px;text-align:center">
+    <div class="modal-header">
+      <span class="modal-title">🔲 QR Code Pesanan</span>
+      <button class="modal-close" onclick="document.getElementById('qrModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="qrContainer" style="display:flex;justify-content:center;margin-bottom:12px"></div>
+      <div style="font-size:13px;font-weight:700" id="qrKode">—</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:6px">Tunjukkan QR ini kepada pengelola kantin</div>
+    </div>
+    <div class="modal-footer" style="justify-content:center">
+      <button class="btn btn-outline" onclick="document.getElementById('qrModal').classList.remove('show')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Konfirmasi Selesai -->
+<div class="modal-backdrop" id="selesaiModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <span class="modal-title">✅ Konfirmasi Pengambilan</span>
+      <button class="modal-close" onclick="document.getElementById('selesaiModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;margin-bottom:12px">Konfirmasi bahwa kamu sudah mengambil pesanan ini?</p>
+      <div class="alert alert-warning show" style="margin-bottom:0">
+        ⚠️ Aksi ini tidak dapat diurungkan.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('selesaiModal').classList.remove('show')">Batal</button>
+      <button class="btn btn-primary" id="selesaiConfirmBtn" onclick="konfirmasiSelesai()">✅ Sudah Diambil</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Ulasan -->
+<div class="modal-backdrop" id="ulasanModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">⭐ Beri Ulasan</span>
+      <button class="modal-close" onclick="document.getElementById('ulasanModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body" id="ulasanBody">
+      <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">Bagikan pengalamanmu untuk membantu pembeli lain.</p>
+      <div id="ulasanItems"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('ulasanModal').classList.remove('show')">Batal</button>
+      <button class="btn btn-primary" id="ulasanSaveBtn" onclick="submitUlasan()">Kirim Ulasan ⭐</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<!-- Midtrans Snap.js -->
+<script type="text/javascript"
+        src="https://app.sandbox.midtrans.com/snap/snap.js"
+        data-client-key="Mid-client-N9rJyUAMPYdB0jrs"></script>
+<script>
+// ── Steps definition ─────────────────────────────────────────
+const STEPS = [
+  { key: "pending",      icon: "⏳", label: "Pending" },
+  { key: "dikonfirmasi", icon: "✅", label: "Dikonfirmasi" },
+  { key: "diproses",     icon: "🍳", label: "Diproses" },
+  { key: "siap",         icon: "🛎️", label: "Siap Diambil" },
+  { key: "selesai",      icon: "🎉", label: "Selesai" },
+];
+const STATUS_ORDER = STEPS.map(s => s.key);
+
+// ── State ─────────────────────────────────────────────────────
+let pesananId   = null;
+let pesananData = null;
+let _user       = null;
+let _refreshTimer = null;
+let _barTimer     = null;
+const REFRESH_MS  = 5000;
+
+// ── Init ──────────────────────────────────────────────────────
+(async () => {
+  const user = await requireLogin("pembeli");
+  if (!user) return;
+  _user = user;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-riwayat");
+
+  // Parse ?id= from URL
+  const params = new URLSearchParams(window.location.search);
+  pesananId = params.get("id");
+  if (!pesananId) { showError(); return; }
+
+  await loadTracking();
+  startAutoRefresh();
+})();
+
+// ── Load & render ─────────────────────────────────────────────
+async function loadTracking() {
+  try {
+    const res  = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
+      headers: authHeaders(), credentials: "same-origin"
+    });
+    const data = await res.json();
+    if (!data.success || !data.data) { showError(); return; }
+
+    const prevStatus = pesananData?.status;
+    pesananData = data.data;
+
+    // Toast on status change (after first load)
+    if (prevStatus && prevStatus !== pesananData.status) {
+      const msgs = {
+        dikonfirmasi: "✅ Pesanan dikonfirmasi!",
+        diproses:     "🍳 Pesanan sedang diproses!",
+        siap:         "🎉 Pesanan siap diambil!",
+        selesai:      "✅ Pesanan selesai!",
+        dibatalkan:   "❌ Pesanan dibatalkan.",
+      };
+      if (msgs[pesananData.status]) showToast(msgs[pesananData.status]);
+    }
+
+    document.getElementById("loadingState").style.display = "none";
+    document.getElementById("trackingContent").style.display = "";
+
+    renderAll(pesananData);
+
+    // Stop auto-refresh if terminal state
+    if (["selesai","dibatalkan"].includes(pesananData.status)) {
+      stopAutoRefresh();
+      document.getElementById("liveIndicator").style.display = "none";
+    }
+  } catch (e) {
+    showError();
+  }
+}
+
+function showError() {
+  document.getElementById("loadingState").style.display = "none";
+  document.getElementById("errorState").style.display   = "";
+  stopAutoRefresh();
+}
+
+// ── Render all ────────────────────────────────────────────────
+function renderAll(p) {
+  // Topbar title
+  document.getElementById("topbarTitle").textContent = "Lacak: " + p.kode_pesanan;
+  document.getElementById("kodeLabel").textContent   = p.kode_pesanan;
+  document.getElementById("kantinLabel").textContent = "📍 " + p.nama_kantin;
+
+  // Terminal state banners
+  document.getElementById("selesaiBanner").style.display  = p.status === "selesai"    ? "" : "none";
+  document.getElementById("batalBanner").style.display    = p.status === "dibatalkan" ? "" : "none";
+
+  renderTracker(p);
+  renderEstimasi(p);
+  renderPayment(p);
+  renderInfo(p);
+  renderItems(p);
+  renderActions(p);
+}
+
+// ── Tracker steps ─────────────────────────────────────────────
+function renderTracker(p) {
+  const isCancelled = p.status === "dibatalkan";
+  const currentIdx  = STATUS_ORDER.indexOf(p.status);
+
+  const html = STEPS.map((step, i) => {
+    let cls = "";
+    if (isCancelled) {
+      cls = ""; // all grey if cancelled
+    } else if (i < currentIdx) {
+      cls = "done";
+    } else if (i === currentIdx) {
+      cls = "active";
+    }
+
+    // Timestamp for completed steps — use created_at for first step, updated_at for current
+    let timeHtml = "";
+    if (!isCancelled) {
+      if (i === 0 && p.created_at) {
+        timeHtml = `<div class="step-time">${formatStepTime(p.created_at)}</div>`;
+      } else if (i === currentIdx && p.updated_at) {
+        timeHtml = `<div class="step-time">${formatStepTime(p.updated_at)}</div>`;
+      } else {
+        timeHtml = `<div class="step-time"></div>`;
+      }
+    } else {
+      timeHtml = `<div class="step-time"></div>`;
+    }
+
+    // Show checkmark icon for done steps
+    const displayIcon = (cls === "done") ? "✔" : step.icon;
+    const circleColor = cls === "done"
+      ? ""
+      : cls === "active"
+        ? "color:var(--primary)"
+        : "color:#bbb";
+
+    return `
+      <div class="tracker-step ${cls}">
+        <div class="step-circle">
+          <span class="step-icon" style="${circleColor}">${displayIcon}</span>
+        </div>
+        <div class="step-label">${step.label}</div>
+        ${timeHtml}
+      </div>`;
+  }).join("");
+
+  document.getElementById("trackerSteps").innerHTML = html;
+}
+
+function formatStepTime(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+}
+
+// ── Estimasi ──────────────────────────────────────────────────
+function renderEstimasi(p) {
+  const block = document.getElementById("estimasiBlock");
+  const text  = document.getElementById("estimasiText");
+  if (p.estimasi_menit && !["selesai","dibatalkan"].includes(p.status)) {
+    block.style.display = "";
+    text.textContent    = `~${p.estimasi_menit} menit dari konfirmasi`;
+  } else {
+    block.style.display = "none";
+  }
+}
+
+// ── Payment block ─────────────────────────────────────────────
+function renderPayment(p) {
+  const block    = document.getElementById("payBlock");
+  const icon     = document.getElementById("payIcon");
+  const title    = document.getElementById("payTitle");
+  const sub      = document.getElementById("paySub");
+  const badgeWrap= document.getElementById("payBadgeWrap");
+
+  const isLunas = p.payment_status === "lunas";
+  block.className = `pay-block ${isLunas ? "lunas" : "belum"}`;
+
+  if (isLunas) {
+    icon.textContent  = "✅";
+    title.textContent = "Pembayaran Lunas";
+    title.style.color = "var(--success)";
+    sub.textContent   = p.payment_type ? `Metode: ${p.payment_type}` : "Pembayaran telah diterima";
+    badgeWrap.innerHTML = `<span class="badge badge-selesai">Lunas</span>`;
+  } else {
+    const payLabels = {
+      belum_bayar:          "Belum Dibayar",
+      menunggu_pembayaran:  "Menunggu Pembayaran",
+      gagal:                "Pembayaran Gagal",
+      kedaluwarsa:          "Pembayaran Kedaluwarsa",
+      dibatalkan:           "Pembayaran Dibatalkan",
+    };
+    icon.textContent  = "💳";
+    title.textContent = payLabels[p.payment_status] || p.payment_status;
+    title.style.color = "";
+    sub.textContent   = p.payment_type ? `Metode: ${p.payment_type}` : "Selesaikan pembayaran untuk melanjutkan";
+    badgeWrap.innerHTML = `<span class="badge badge-pending">${payLabels[p.payment_status] || p.payment_status}</span>`;
+  }
+}
+
+// ── Info rows ─────────────────────────────────────────────────
+function renderInfo(p) {
+  const rows = [
+    { label: "🗓️ Waktu Pesan",  val: new Date(p.created_at).toLocaleString("id-ID") },
+    { label: "🏪 Kantin",        val: p.nama_kantin },
+    { label: "📦 Status",        val: statusBadge(p.status), raw: true },
+  ];
+  if (p.catatan) rows.push({ label: "📝 Catatan", val: p.catatan });
+
+  document.getElementById("infoRows").innerHTML = rows.map(r => `
+    <div class="info-row">
+      <span class="info-label">${r.label}</span>
+      <span class="info-val">${r.raw ? r.val : escHtml(r.val)}</span>
+    </div>
+  `).join("");
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ── Item list ─────────────────────────────────────────────────
+function renderItems(p) {
+  const items = p.items || [];
+  document.getElementById("itemList").innerHTML = items.map(i => `
+    <div class="item-row">
+      <div>
+        <div class="item-name">${escHtml(i.nama_menu)}</div>
+        <div class="item-qty">× ${i.jumlah}</div>
+      </div>
+      <div class="item-price">${rupiah(i.subtotal)}</div>
+    </div>
+  `).join("") || `<div style="color:var(--text-muted);font-size:13px;padding:8px 0">Tidak ada item.</div>`;
+
+  document.getElementById("totalHarga").textContent = rupiah(p.total_harga);
+}
+
+// ── Action buttons ────────────────────────────────────────────
+function renderActions(p) {
+  const canPay    = ["pending","dikonfirmasi"].includes(p.status) &&
+                    ["belum_bayar","gagal","kedaluwarsa","menunggu_pembayaran"].includes(p.payment_status);
+  const canSelesai= p.status === "siap" && p.payment_status === "lunas";
+  const canUlasan = p.status === "selesai";
+  const showQR    = ["pending","dikonfirmasi","diproses","siap","selesai"].includes(p.status);
+  const canSync   = p.status !== "dibatalkan" && p.payment_status === "menunggu_pembayaran";
+
+  let btns = "";
+  if (canPay)
+    btns += `<button class="btn btn-primary" onclick="bayarPesanan(${p.id})">💳 Bayar Sekarang</button>`;
+  if (canSync)
+    btns += `<button class="btn btn-outline" onclick="cekStatus('${p.kode_pesanan}')">🔄 Cek Pembayaran</button>`;
+  if (canSelesai)
+    btns += `<button class="btn btn-primary" onclick="document.getElementById('selesaiModal').classList.add('show')">✅ Sudah Diambil</button>`;
+  if (showQR)
+    btns += `<button class="btn btn-outline" onclick="showQR('${p.kode_pesanan}')">🔲 Lihat QR</button>`;
+  if (canUlasan)
+    btns += `<button class="btn btn-outline" style="color:var(--accent);border-color:var(--accent)" onclick="bukaUlasan(${p.id})">⭐ Beri Ulasan</button>`;
+  btns += `<a href="riwayat.html" class="btn btn-outline">← Riwayat</a>`;
+
+  document.getElementById("actionBtns").innerHTML = btns;
+}
+
+// ── Auto-refresh with progress bar ───────────────────────────
+let _barStart = null;
+
+function startAutoRefresh() {
+  stopAutoRefresh();
+  animateBar();
+  _refreshTimer = setInterval(async () => {
+    await loadTracking();
+    animateBar();
+  }, REFRESH_MS);
+}
+
+function stopAutoRefresh() {
+  if (_refreshTimer) { clearInterval(_refreshTimer); _refreshTimer = null; }
+  if (_barTimer)     { clearInterval(_barTimer);     _barTimer = null; }
+}
+
+function animateBar() {
+  const bar = document.getElementById("refreshBar");
+  if (!bar) return;
+  if (_barTimer) clearInterval(_barTimer);
+  _barStart = Date.now();
+  bar.style.transition = "none";
+  bar.style.width = "100%";
+  // tick every 100ms
+  _barTimer = setInterval(() => {
+    const elapsed = Date.now() - _barStart;
+    const pct     = Math.max(0, 100 - (elapsed / REFRESH_MS) * 100);
+    bar.style.transition = "width 0.1s linear";
+    bar.style.width = pct + "%";
+    if (pct <= 0) clearInterval(_barTimer);
+  }, 100);
+}
+
+// ── QR Code ───────────────────────────────────────────────────
+function showQR(kodePesanan) {
+  const container = document.getElementById("qrContainer");
+  document.getElementById("qrKode").textContent = kodePesanan;
+  container.innerHTML = "";
+  const img = document.createElement("img");
+  img.src   = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(kodePesanan)}`;
+  img.alt   = kodePesanan;
+  img.style.cssText = "width:200px;height:200px;border-radius:8px";
+  container.appendChild(img);
+  document.getElementById("qrModal").classList.add("show");
+}
+
+// ── Konfirmasi Selesai ────────────────────────────────────────
+async function konfirmasiSelesai() {
+  const btn = document.getElementById("selesaiConfirmBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Memproses...';
+  try {
+    const res  = await fetch(`/api/pesanan/index.php?id=${pesananData.id}`, {
+      method: "PUT", headers: authHeaders(), credentials: "same-origin",
+      body: JSON.stringify({ status: "selesai" })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    document.getElementById("selesaiModal").classList.remove("show");
+    showToast("✅ Pesanan dikonfirmasi selesai!");
+    await loadTracking();
+  } catch (err) {
+    showToast(err.message || "Gagal konfirmasi.", "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ Sudah Diambil";
+  }
+}
+
+// ── Bayar Pesanan ─────────────────────────────────────────────
+async function bayarPesanan(id) {
+  try {
+    showToast("Menyiapkan pembayaran...");
+    const res  = await fetch("/api/payment/charge.php", {
+      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      body: JSON.stringify({ pesanan_id: id })
+    });
+    const data = await res.json();
+    if (!data.success) { showToast(data.message || "Gagal membuat transaksi.", "error"); return; }
+
+    if (!window.snap) { showToast("Snap.js belum dimuat. Coba refresh.", "error"); return; }
+    window.snap.pay(data.snap_token, {
+      onSuccess: async () => {
+        if (pesananData?.kode_pesanan) await syncPaymentStatus(pesananData.kode_pesanan);
+        pollNotifNow();
+        showToast("Pembayaran berhasil!");
+        await loadTracking();
+      },
+      onPending: async () => {
+        if (pesananData?.kode_pesanan) await syncPaymentStatus(pesananData.kode_pesanan);
+        pollNotifNow();
+        showToast("Pembayaran tertunda. Selesaikan sebelum kedaluwarsa.");
+        await loadTracking();
+      },
+      onError: async () => {
+        if (pesananData?.kode_pesanan) await syncPaymentStatus(pesananData.kode_pesanan);
+        pollNotifNow();
+        showToast("Pembayaran gagal. Coba lagi nanti.", "error");
+        await loadTracking();
+      },
+      onClose: () => showToast("Pembayaran dibatalkan.", "error"),
+    });
+  } catch (err) {
+    showToast("Terjadi kesalahan: " + err.message, "error");
+  }
+}
+
+async function syncPaymentStatus(kodePesanan) {
+  try {
+    const res = await fetch(`/api/payment/sync.php?kode_pesanan=${kodePesanan}`, {
+      method: "GET", headers: authHeaders(), credentials: "same-origin"
+    });
+    return await res.json();
+  } catch { return null; }
+}
+
+async function cekStatus(kodePesanan) {
+  showToast("Mengecek status pembayaran...");
+  const data = await syncPaymentStatus(kodePesanan);
+  if (!data) { showToast("Gagal mengecek status.", "error"); return; }
+  if (data.payment_status === "lunas") showToast("Pembayaran sudah lunas!");
+  else if (data.payment_status === "menunggu_pembayaran") showToast("Masih menunggu pembayaran.");
+  else showToast(`Status: ${data.payment_status}`);
+  await loadTracking();
+}
+
+// ── Ulasan ────────────────────────────────────────────────────
+let ulasanPesananId = null;
+
+async function bukaUlasan(pesananIdArg) {
+  ulasanPesananId = pesananIdArg;
+  document.getElementById("ulasanModal").classList.add("show");
+  document.getElementById("ulasanItems").innerHTML =
+    "<p style='text-align:center;padding:20px;color:var(--text-muted)'>Memuat...</p>";
+
+  const res  = await fetch(`/api/pesanan/index.php?id=${pesananIdArg}`, {
+    headers: authHeaders(), credentials: "same-origin"
+  });
+  const data = await res.json();
+  if (!data.success) return;
+
+  const items = data.data.items || [];
+  document.getElementById("ulasanItems").innerHTML = items.map(i => `
+    <div style="border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px" data-menu-id="${i.menu_id}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="font-size:22px">${getMenuEmoji(i.nama_menu)}</div>
+        <div style="font-size:13px;font-weight:700">${escHtml(i.nama_menu)}</div>
+        ${i.harga ? `<div style="margin-left:auto;font-size:12px;color:var(--primary);font-weight:700">${rupiah(i.harga)}</div>` : ""}
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:10px;justify-content:center" id="stars_${i.menu_id}">
+        ${[1,2,3,4,5].map(n => `
+          <span style="font-size:32px;cursor:pointer;transition:.1s;color:#ccc" data-val="${n}"
+            onclick="setBintang(${i.menu_id},${n})" title="${n} bintang">☆</span>
+        `).join("")}
+      </div>
+      <div id="starLabel_${i.menu_id}" style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:10px;min-height:16px"></div>
+      <textarea class="form-control" id="komentar_${i.menu_id}" rows="2"
+        placeholder="Komentar (opsional)..." style="font-size:12px"></textarea>
+    </div>
+  `).join("") || "<p style='color:var(--text-muted)'>Tidak ada item untuk diulas.</p>";
+}
+
+function setBintang(menuId, val) {
+  const container = document.getElementById(`stars_${menuId}`);
+  if (!container) return;
+  container.querySelectorAll("span").forEach(s => {
+    s.textContent = Number(s.dataset.val) <= val ? "★" : "☆";
+    s.style.color  = Number(s.dataset.val) <= val ? "var(--accent)" : "#ccc";
+  });
+  container.dataset.rating = val;
+  const labels = ["","Kurang 😕","Cukup 😐","Bagus 🙂","Sangat Bagus 😊","Luar Biasa! 🤩"];
+  const lbl = document.getElementById(`starLabel_${menuId}`);
+  if (lbl) lbl.textContent = labels[val] || "";
+}
+
+function getMenuEmoji(nama) {
+  const n = (nama || "").toLowerCase();
+  if (n.includes("nasi") || n.includes("mie") || n.includes("mi")) return "🍚";
+  if (n.includes("minum") || n.includes("jus") || n.includes("teh") || n.includes("kopi") || n.includes("es")) return "🥤";
+  if (n.includes("gorengan") || n.includes("snack") || n.includes("camilan")) return "🍟";
+  if (n.includes("kue") || n.includes("dessert") || n.includes("pudding")) return "🍰";
+  return "🍽️";
+}
+
+async function submitUlasan() {
+  if (!ulasanPesananId) return;
+  const container = document.getElementById("ulasanItems");
+  const items = [...container.querySelectorAll("[data-menu-id]")].map(el => {
+    const menuId   = el.dataset.menuId;
+    const stars    = document.getElementById(`stars_${menuId}`);
+    const rating   = Number(stars?.dataset.rating || 0);
+    const komentar = document.getElementById(`komentar_${menuId}`)?.value.trim();
+    return { menu_id: menuId, rating, komentar };
+  }).filter(i => i.rating > 0);
+
+  if (!items.length) { showToast("Pilih minimal 1 bintang untuk menu.", "error"); return; }
+
+  const btn = document.getElementById("ulasanSaveBtn");
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+  try {
+    const res  = await fetch("/api/ulasan/index.php", {
+      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      body: JSON.stringify({ pesanan_id: ulasanPesananId, ulasan: items })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(`✅ ${data.message || "Ulasan berhasil disimpan. Terima kasih!"}`);
+    document.getElementById("ulasanModal").classList.remove("show");
+    await loadTracking();
+  } catch (err) {
+    showToast(err.message || "Gagal menyimpan ulasan.", "error");
+  } finally {
+    btn.disabled = false; btn.textContent = "Kirim Ulasan ⭐";
+  }
+}
+</script>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html">
+    <span class="bn-icon">🏠</span>
+    <span class="bn-label">Beranda</span>
+  </a>
+  <a class="bottom-nav-item" href="menu.html">
+    <span class="bn-icon">🍱</span>
+    <span class="bn-label">Pesan</span>
+  </a>
+  <a class="bottom-nav-item active" href="riwayat.html">
+    <span class="bn-icon">📋</span>
+    <span class="bn-label">Pesanan</span>
+  </a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span>
+    <span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html">
+    <span class="bn-icon">👤</span>
+    <span class="bn-label">Profil</span>
+  </a>
+</nav>
+</body>
+</html>

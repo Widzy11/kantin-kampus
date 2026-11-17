@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesan Makanan | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu Utama</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-menu" href="menu.html"><span class="icon">🍱</span> Pesan Makanan</a>
+      <a class="nav-item" id="nav-riwayat" href="riwayat.html"><span class="icon">📋</span> Riwayat Pesanan</a>
+      <a class="nav-item" id="nav-notif" href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Pesan Makanan</span>
+    </header>
+
+    <div class="page-body">
+      <!-- Info waktu & status kantin -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div>
+          <div style="font-size:18px;font-weight:800" id="jamRealtime">—</div>
+          <div style="font-size:12px;color:var(--text-muted)" id="tanggalRealtime">—</div>
+        </div>
+        <div id="infoKantinStatus" style="display:none;font-size:12px;color:var(--text-muted)"></div>
+      </div>
+
+      <!-- Filter & Search -->
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <input class="form-control" id="searchInput" placeholder="🔍  Cari menu, kantin..." style="flex:1;min-width:160px;max-width:280px">
+          <select class="form-control" id="kantinFilter" style="min-width:140px;max-width:200px">
+            <option value="">Semua Kantin</option>
+          </select>
+          <select class="form-control" id="kategoriFilter" style="min-width:130px;max-width:180px">
+            <option value="">Semua Kategori</option>
+          </select>
+          <select class="form-control" id="sortFilter" style="min-width:140px;max-width:180px">
+            <option value="">Urutkan</option>
+            <option value="harga_asc">💰 Harga: Murah dulu</option>
+            <option value="harga_desc">💰 Harga: Mahal dulu</option>
+            <option value="rating_desc">⭐ Rating tertinggi</option>
+            <option value="populer">🔥 Terpopuler</option>
+            <option value="nama_asc">🔤 Nama A–Z</option>
+          </select>
+        </div>
+        <!-- Active filter chips -->
+        <div id="filterChips" style="display:none;gap:6px;flex-wrap:wrap;margin-top:10px"></div>
+      </div>
+
+      <div class="menu-grid" id="menuGrid">
+        <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--text-muted)">Memuat menu...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Cart FAB -->
+<button class="cart-fab" id="cartFab" style="display:none" onclick="openCart()">
+  🛒 Keranjang <span class="cart-count" id="cartCount">0</span>
+</button>
+
+<!-- Cart Modal -->
+<div class="modal-backdrop" id="cartModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">🛒 Keranjang Pesanan</span>
+      <button class="modal-close" onclick="closeCart()">✕</button>
+    </div>
+    <div class="modal-body">
+      <!-- Info waktu pesanan -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);border-radius:10px;margin-bottom:14px">
+        <div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600">WAKTU PESANAN</div>
+          <div style="font-size:14px;font-weight:700" id="cartWaktu">—</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600">TANGGAL</div>
+          <div style="font-size:13px;font-weight:600" id="cartTanggal">—</div>
+        </div>
+      </div>
+      <div id="cartItems"></div>
+      <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:15px;font-weight:700">
+          <span>Total</span><span id="cartTotal">Rp 0</span>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:16px">
+        <label class="form-label">Catatan (opsional)</label>
+        <textarea class="form-control" id="catatanInput" rows="2" placeholder="Contoh: tanpa pedas, extra nasi..."></textarea>
+      </div>
+      <div class="alert" id="cartAlert"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeCart()">Batal</button>
+      <button class="btn btn-primary" id="orderBtn" onclick="submitOrder()">Buat Pesanan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav" id="bottomNav">
+  <a class="bottom-nav-item" href="dashboard.html">
+    <span class="bn-icon">🏠</span>
+    <span class="bn-label">Beranda</span>
+  </a>
+  <a class="bottom-nav-item active" href="menu.html">
+    <span class="bn-icon">🍱</span>
+    <span class="bn-label">Pesan</span>
+  </a>
+  <a class="bottom-nav-item" href="riwayat.html">
+    <span class="bn-icon">📋</span>
+    <span class="bn-label">Pesanan</span>
+  </a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span>
+    <span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html">
+    <span class="bn-icon">👤</span>
+    <span class="bn-label">Profil</span>
+  </a>
+</nav>
+
+<script src="../assets/js/app.js"></script>
+
+<!-- Modal Detail Menu -->
+<div class="modal-backdrop" id="menuDetailModal">
+  <div class="modal modal-lg" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title">Detail Menu</span>
+      <button class="modal-close" onclick="document.getElementById('menuDetailModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body" id="menuDetailBody" style="max-height:75vh;overflow-y:auto"></div>
+    <div class="modal-footer" id="menuDetailFooter"></div>
+  </div>
+</div>
+
+<script type="text/javascript"
+        src="https://app.sandbox.midtrans.com/snap/snap.js"
+        data-client-key="Mid-client-N9rJyUAMPYdB0jrs"></script>
+<script>
+let cart = {};
+let allMenus = [];
+let selectedKantinId = null;
+let currentUser = null;
+// Map menu_id → { bisa_rating: bool, rating: int|null, komentar: str|null, pesanan_id: int|null }
+let menuRatingInfo = {};
+
+(async () => {
+  const user = await requireLogin("pembeli");
+  if (!user) return;
+  currentUser = user;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-menu");
+
+  // Load kantin
+  const kr = await fetch("/api/kantin/index.php");
+  const kd = await kr.json();
+  const kantinSel = document.getElementById("kantinFilter");
+  (kd.data || []).forEach(k => {
+    kantinSel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+  });
+
+  // Load kategori
+  const katRes = await fetch("/api/menu/kategori.php");
+  const katData = await katRes.json();
+  const katSel = document.getElementById("kategoriFilter");
+  (katData.data || []).forEach(k => {
+    katSel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+  });
+
+  // Pre-select kantin dari query param (dari halaman detail kantin)
+  const urlParams = new URLSearchParams(location.search);
+  const preKantinId = urlParams.get("kantin_id");
+  if (preKantinId) kantinSel.value = preKantinId;
+
+  // Load menu
+  await loadMenu();
+  startStokRefresh();
+  // Load info rating user (menu yang sudah pernah dipesan + ratingnya)
+  loadMenuRatingInfo();
+
+  // Restore "pesan lagi" dari sessionStorage
+  const pesanLagiData = sessionStorage.getItem("pesan_lagi");
+  if (pesanLagiData) {
+    sessionStorage.removeItem("pesan_lagi");
+    try {
+      const { kantin_id, items } = JSON.parse(pesanLagiData);
+      await new Promise(r => setTimeout(r, 500)); // tunggu menu load
+      selectedKantinId = kantin_id;
+      items.forEach(item => {
+        const m = allMenus.find(x => x.id == item.menu_id);
+        if (m && m.stok > 0) {
+          cart[m.id] = { ...m, jumlah: Math.min(item.jumlah, m.stok) };
+        }
+      });
+      updateCartUI();
+      renderMenus();
+      if (Object.keys(cart).length) {
+        showToast("Item dari pesanan sebelumnya sudah dimasukkan ke keranjang!");
+        openCart();
+      }
+    } catch {}
+  }
+
+  document.getElementById("searchInput").addEventListener("input", renderMenus);
+  document.getElementById("kantinFilter").addEventListener("change", () => {
+    loadMenu();
+    const kantinId = document.getElementById("kantinFilter").value;
+    loadKantinStatus(kantinId);
+  });
+  document.getElementById("kategoriFilter").addEventListener("change", loadMenu);
+  document.getElementById("sortFilter").addEventListener("change", renderMenus);
+
+  // Jam real-time
+  updateJamRealtime();
+  setInterval(updateJamRealtime, 1000);
+})();
+
+/** Jam & tanggal real-time di topbar menu */
+function updateJamRealtime() {
+  const now  = new Date();
+  const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][now.getDay()];
+  const tgl  = now.toLocaleDateString("id-ID", { day:"numeric", month:"long", year:"numeric" });
+  const jam  = now.toLocaleTimeString("id-ID", { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+  const el   = document.getElementById("jamRealtime");
+  const elTgl= document.getElementById("tanggalRealtime");
+  if (el)   el.textContent   = `🕐 ${jam}`;
+  if (elTgl) elTgl.textContent = `${hari}, ${tgl}`;
+}
+
+/** Load jam operasional kantin dan tampilkan status buka/tutup */
+async function loadKantinStatus(kantinId) {
+  if (!kantinId) return;
+  try {
+    const res  = await fetch(`/api/jam/index.php?kantin_id=${kantinId}`);
+    const data = await res.json();
+    const el   = document.getElementById("infoKantinStatus");
+    if (!el) return;
+    el.style.display = "";
+    if (data.is_buka_sekarang) {
+      const jadwalHariIni = data.jadwal_hari_ini;
+      el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--success-light);color:var(--success);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700">
+        🟢 Kantin Buka${jadwalHariIni ? ` s/d ${jadwalHariIni.jam_tutup}` : ''}
+      </span>`;
+    } else {
+      const besok = data.data?.find(j => {
+        const hari = new Date().getDay();
+        return j.is_active && Number(j.hari) > hari;
+      });
+      el.innerHTML = `<span style="display:inline-flex;align-items:center;gap:5px;background:var(--danger-light);color:var(--danger);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700">
+        🔴 Kantin Tutup${besok ? ` · Buka ${['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][besok.hari]} ${besok.jam_buka?.slice(0,5)}` : ''}
+      </span>`;
+    }
+  } catch {}
+}
+
+/** Sync status pembayaran dari Midtrans ke database (fallback tanpa webhook) */
+async function syncPaymentStatus(kodePesanan) {
+  try {
+    await fetch(`/api/payment/sync.php?kode_pesanan=${kodePesanan}`, {
+      method: "GET",
+      headers: authHeaders(),
+      credentials: "same-origin"
+    });
+  } catch (e) {
+    // Gagal sync tidak perlu blokir alur utama
+    console.warn("Sync payment status gagal:", e.message);
+  }
+}
+
+async function loadMenu() {
+  const kantin_id   = document.getElementById("kantinFilter").value;
+  const kategori_id = document.getElementById("kategoriFilter").value;
+  let url = "/api/menu/index.php?";
+  if (kantin_id)   url += `kantin_id=${kantin_id}&`;
+  if (kategori_id) url += `kategori_id=${kategori_id}&`;
+  const res  = await fetch(url);
+  const data = await res.json();
+  const menus = data.data || [];
+
+  // Ambil rating untuk tiap menu secara paralel (batch per kantin)
+  const menuIds = menus.map(m => m.id);
+  if (menuIds.length) {
+    try {
+      const ratingRes = await fetch(`/api/ulasan/index.php?menu_ids=${menuIds.join(',')}`);
+      const ratingData = await ratingRes.json();
+      const ratingMap = {};
+      (ratingData.data || []).forEach(r => { ratingMap[r.menu_id] = r; });
+      menus.forEach(m => {
+        m.rata_rata = ratingMap[m.id]?.rata_rata || null;
+        m.total_ulasan = ratingMap[m.id]?.total || 0;
+      });
+    } catch {}
+  }
+
+  allMenus = menus;
+  renderMenus();
+
+  // Update status kantin jika filter kantin aktif
+  const kantinId = document.getElementById("kantinFilter").value;
+  if (kantinId) loadKantinStatus(kantinId);
+}
+
+function renderMenus() {
+  const q    = document.getElementById("searchInput").value.toLowerCase().trim();
+  const sort = document.getElementById("sortFilter")?.value || "";
+  let list = [...allMenus];
+
+  // Search gabungan: nama menu, nama kantin, kategori, deskripsi
+  if (q) {
+    list = list.filter(m =>
+      m.nama.toLowerCase().includes(q) ||
+      (m.nama_kantin || "").toLowerCase().includes(q) ||
+      (m.nama_kategori || "").toLowerCase().includes(q) ||
+      (m.deskripsi || "").toLowerCase().includes(q)
+    );
+  }
+
+  // Sort
+  if (sort === "harga_asc")   list.sort((a,b) => a.harga - b.harga);
+  if (sort === "harga_desc")  list.sort((a,b) => b.harga - a.harga);
+  if (sort === "rating_desc") list.sort((a,b) => (Number(b.rata_rata)||0) - (Number(a.rata_rata)||0));
+  if (sort === "populer")     list.sort((a,b) => (Number(b.total_ulasan)||0) - (Number(a.total_ulasan)||0));
+  if (sort === "nama_asc")    list.sort((a,b) => a.nama.localeCompare(b.nama));
+
+  // Update filter chips
+  updateFilterChips(q, sort);
+
+  const grid = document.getElementById("menuGrid");
+  if (!list.length) {
+    grid.innerHTML = `
+      <div style="grid-column:1/-1" class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">Menu tidak ditemukan</div>
+        <div class="empty-desc">${q ? `Tidak ada menu yang cocok dengan "<strong>${q}</strong>".` : "Belum ada menu tersedia saat ini."}</div>
+        ${q ? `<div class="empty-action"><button class="btn btn-outline btn-sm" onclick="document.getElementById('searchInput').value='';document.getElementById('sortFilter').value='';renderMenus()">Hapus Filter</button></div>` : ''}
+      </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(m => {
+    const inCart  = cart[m.id]?.jumlah || 0;
+    const fotoUrl = m.foto ? `../${m.foto}` : null;
+    const emoji   = getEmoji(m.nama_kategori);
+    const imgHtml = fotoUrl
+      ? `<img src="${fotoUrl}" alt="${m.nama}">`
+      : `<span style="font-size:48px">${emoji}</span>`;
+    const stokBadge = m.stok <= 0
+      ? `<span style="position:absolute;top:8px;right:8px;background:var(--danger);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Habis</span>`
+      : m.stok <= 10
+        ? `<span style="position:absolute;top:8px;right:8px;background:var(--warning);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Sisa ${m.stok}</span>`
+        : "";
+    const kantinTutupBadge = !m.kantin_is_open
+      ? `<span style="position:absolute;top:8px;left:8px;background:#555;color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Kantin Tutup</span>`
+      : "";
+    const isClosed = !m.kantin_is_open || m.stok <= 0;
+    return `
+    <div class="menu-card" onclick="showMenuDetail(${m.id})" ${isClosed ? 'style="opacity:0.65"' : ''}>
+      <div class="menu-img" style="position:relative">
+        ${imgHtml}${stokBadge}${kantinTutupBadge}
+      </div>
+      <div class="menu-info">
+        <div class="menu-name">${m.nama}</div>
+        <div class="menu-desc">${m.deskripsi || m.nama_kategori || ""}</div>
+        <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">
+          <a href="kantin.html?id=${m.kantin_id}" onclick="event.stopPropagation()" style="color:var(--text-muted);text-decoration:none">📍 ${m.nama_kantin || ""}</a>
+        </div>        ${m.rata_rata ? `<div style="font-size:11px;color:var(--accent);margin-bottom:6px">${starRating(m.rata_rata)} <span style="color:var(--text-muted)">(${m.total_ulasan})</span></div>` : ''}
+        <div class="menu-footer">
+          <span class="menu-price">${rupiah(m.harga)}</span>
+          <div style="display:flex;align-items:center;gap:4px" onclick="event.stopPropagation()">
+            ${inCart ? `
+              <button class="btn btn-outline btn-sm" style="width:26px;height:26px;padding:0;font-size:14px" onclick="removeFromCart(${m.id})">−</button>
+              <span style="font-size:12px;font-weight:700;color:var(--primary);min-width:16px;text-align:center">${inCart}</span>
+            ` : ''}
+            <button class="menu-add-btn" ${m.stok <= 0 ? 'disabled style="opacity:0.4"' : `onclick="addToCart(${m.id})"`}>+</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function updateFilterChips(q, sort) {
+  const container = document.getElementById("filterChips");
+  if (!container) return;
+  const chips = [];
+  if (q) chips.push(`<span style="display:inline-flex;align-items:center;gap:5px;background:var(--primary-light);color:var(--primary);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600">🔍 "${q}" <button onclick="document.getElementById('searchInput').value='';renderMenus()" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:13px;line-height:1;padding:0">×</button></span>`);
+  const sortLabels = { harga_asc:"💰 Murah dulu", harga_desc:"💰 Mahal dulu", rating_desc:"⭐ Rating tertinggi", populer:"🔥 Terpopuler", nama_asc:"🔤 A–Z" };
+  if (sort && sortLabels[sort]) chips.push(`<span style="display:inline-flex;align-items:center;gap:5px;background:var(--primary-light);color:var(--primary);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600">${sortLabels[sort]} <button onclick="document.getElementById('sortFilter').value='';renderMenus()" style="background:none;border:none;color:var(--primary);cursor:pointer;font-size:13px;line-height:1;padding:0">×</button></span>`);
+  container.innerHTML  = chips.join("");
+  container.style.display = chips.length ? "flex" : "none";
+}
+
+function getEmoji(kat) {
+  const map = { "Makanan Berat":"🍚","Makanan Ringan":"🍟","Minuman":"🥤","Dessert":"🍰","Paket Hemat":"🎁" };
+  return map[kat] || "🍽️";
+}
+
+function starRating(avg) {
+  const n = Math.round(Number(avg));
+  return "★".repeat(n) + "☆".repeat(5-n);
+}
+
+// Auto-refresh stok setiap 60 detik tanpa reset keranjang
+let _stokRefreshTimer = null;
+function startStokRefresh() {
+  if (_stokRefreshTimer) return;
+  _stokRefreshTimer = setInterval(async () => {
+    const kantin_id   = document.getElementById("kantinFilter").value;
+    const kategori_id = document.getElementById("kategoriFilter").value;
+    let url = "/api/menu/index.php?";
+    if (kantin_id)   url += `kantin_id=${kantin_id}&`;
+    if (kategori_id) url += `kategori_id=${kategori_id}&`;
+    try {
+      const res  = await fetch(url);
+      const data = await res.json();
+      const fresh = data.data || [];
+      // Update stok di allMenus tanpa replace cart
+      fresh.forEach(m => {
+        const idx = allMenus.findIndex(x => x.id === m.id);
+        if (idx >= 0) allMenus[idx] = { ...allMenus[idx], stok: m.stok, is_available: m.is_available };
+      });
+      renderMenus();
+    } catch {}
+  }, 60000);
+}
+
+// ── Modal Detail Menu ────────────────────────────────────────
+async function showMenuDetail(menuId) {
+  const m = allMenus.find(x => x.id == menuId);
+  if (!m) return;
+  document.getElementById("menuDetailModal").classList.add("show");
+
+  const fotoUrl = m.foto ? `../${m.foto}` : null;
+  const emoji   = getEmoji(m.nama_kategori);
+  const imgHtml = fotoUrl
+    ? `<img src="${fotoUrl}" alt="${m.nama}" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:14px">`
+    : `<div style="font-size:72px;text-align:center;padding:20px 0">${emoji}</div>`;
+
+  const rInfo = menuRatingInfo[Number(menuId)];
+  const myRatingHtml = rInfo?.bisa_rating
+    ? `<div style="margin-top:10px;padding:10px 12px;background:var(--bg);border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+        <div>
+          <div style="font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:3px">Rating kamu</div>
+          <div style="color:var(--accent);font-size:16px;letter-spacing:1px">
+            ${rInfo.rating
+              ? "★".repeat(rInfo.rating) + "☆".repeat(5 - rInfo.rating)
+              : "☆☆☆☆☆"}
+          </div>
+          ${rInfo.komentar ? `<div style="font-size:11px;color:var(--text-muted);margin-top:3px">"${rInfo.komentar}"</div>` : ''}
+        </div>
+        <button class="btn btn-outline btn-sm" style="color:var(--accent);border-color:var(--accent);flex-shrink:0"
+          onclick="bukaRatingMenu(${menuId})">
+          ${rInfo.rating ? '✏️ Edit' : '⭐ Beri Rating'}
+        </button>
+      </div>`
+    : '';
+
+  document.getElementById("menuDetailBody").innerHTML = `
+    ${imgHtml}
+    <div style="margin-bottom:6px">
+      <h3 style="font-size:17px;font-weight:800">${m.nama}</h3>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">
+      <a href="kantin.html?id=${m.kantin_id}" onclick="event.stopPropagation()" style="color:var(--text-muted)">📍 ${m.nama_kantin}</a> · ${m.nama_kategori || ''}
+    </div>
+    ${m.rata_rata ? `<div style="color:var(--accent);font-size:12px;margin-bottom:8px">${starRating(m.rata_rata)} <strong>${m.rata_rata}</strong> <span style="color:var(--text-muted)">(${m.total_ulasan} ulasan)</span></div>` : ''}
+    <div style="font-size:16px;font-weight:800;color:var(--primary);margin-bottom:10px">${rupiah(m.harga)}</div>
+    ${m.deskripsi ? `<p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:10px">${m.deskripsi}</p>` : ''}
+    ${m.stok <= 0 ? '<div style="color:var(--danger);font-size:13px;font-weight:700;margin-bottom:8px">⚠️ Stok habis</div>' :
+      m.stok <= 10 ? `<div style="color:var(--warning);font-size:12px;font-weight:600;margin-bottom:8px">⚠️ Sisa stok: ${m.stok} porsi</div>` :
+      `<div style="color:var(--success);font-size:12px;font-weight:600;margin-bottom:8px">📦 Stok: ${m.stok} porsi</div>`}
+    ${!m.kantin_is_open ? '<div style="color:#555;font-size:12px;font-weight:600;margin-bottom:8px">🔒 Kantin sedang tutup — tidak dapat dipesan saat ini</div>' : ''}
+    ${myRatingHtml}
+    <div id="detailUlasan">
+      <div style="display:flex;align-items:center;gap:8px;margin-top:14px;margin-bottom:4px">
+        <div style="width:20px;height:2px;background:var(--border)"></div>
+        <span style="font-size:11px;color:var(--text-muted);font-weight:700;letter-spacing:.5px">ULASAN PEMBELI</span>
+        <div style="flex:1;height:2px;background:var(--border)"></div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px">Memuat ulasan...</p>
+    </div>
+  `;
+  refreshDetailBtn(m.id);
+
+  // Load ulasan async
+  try {
+    const ur = await fetch(`/api/ulasan/index.php?menu_id=${menuId}`);
+    const ud = await ur.json();
+    const ulEl = document.getElementById("detailUlasan");
+    if (!ulEl) return;
+
+    const divider = `<div style="display:flex;align-items:center;gap:8px;margin-top:14px;margin-bottom:12px">
+      <div style="width:20px;height:2px;background:var(--border)"></div>
+      <span style="font-size:11px;color:var(--text-muted);font-weight:700;letter-spacing:.5px">ULASAN PEMBELI</span>
+      <div style="flex:1;height:2px;background:var(--border)"></div>
+    </div>`;
+
+    if (ud.total > 0) {
+      const stars  = n => '★'.repeat(n) + '☆'.repeat(5-n);
+      const avgNum = Number(ud.rata_rata);
+
+      // Bar distribusi bintang
+      const distBar = [5,4,3,2,1].map(n => {
+        const count = ud.data.filter(u => u.rating == n).length;
+        const pct   = ud.total ? Math.round(count / ud.total * 100) : 0;
+        return `<div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+          <span style="font-size:10px;color:var(--text-muted);width:8px;flex-shrink:0">${n}</span>
+          <span style="color:var(--accent);font-size:10px;flex-shrink:0">★</span>
+          <div style="flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;background:var(--accent);border-radius:3px;transition:.3s"></div>
+          </div>
+          <span style="font-size:10px;color:var(--text-muted);width:16px;text-align:right;flex-shrink:0">${count}</span>
+        </div>`;
+      }).join('');
+
+      // Daftar semua ulasan
+      const ulasanList = ud.data.map(u => {
+        const inisial = (u.nama_user || '?').charAt(0).toUpperCase();
+        const warna   = ['#27734d','#4a90d9','#f0a500','#9b59b6','#e74c3c','#1abc9c'][
+          inisial.charCodeAt(0) % 6
+        ];
+        return `<div style="display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="width:34px;height:34px;border-radius:50%;background:${warna}20;color:${warna};
+               display:grid;place-items:center;font-size:14px;font-weight:800;flex-shrink:0">${inisial}</div>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;flex-wrap:wrap;gap:4px">
+              <span style="font-size:13px;font-weight:700">${u.nama_user}</span>
+              <span style="color:var(--accent);font-size:12px;letter-spacing:1px">${stars(u.rating)}</span>
+            </div>
+            ${u.komentar
+              ? `<p style="font-size:13px;color:var(--text);line-height:1.5;margin:0">${u.komentar}</p>`
+              : `<p style="font-size:12px;color:var(--text-muted);font-style:italic;margin:0">Tidak ada komentar</p>`}
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px">${timeAgo(u.created_at)}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      ulEl.innerHTML = `
+        ${divider}
+        <!-- Summary rating -->
+        <div style="display:flex;gap:16px;padding:14px;background:var(--bg);border-radius:12px;margin-bottom:14px">
+          <div style="text-align:center;flex-shrink:0">
+            <div style="font-size:38px;font-weight:800;color:var(--accent);line-height:1">${ud.rata_rata}</div>
+            <div style="color:var(--accent);font-size:14px;margin:2px 0">${stars(Math.round(avgNum))}</div>
+            <div style="font-size:11px;color:var(--text-muted)">${ud.total} ulasan</div>
+          </div>
+          <div style="flex:1">${distBar}</div>
+        </div>
+        <!-- Daftar ulasan -->
+        <div>${ulasanList}</div>
+        ${!rInfo?.bisa_rating ? `
+        <div style="text-align:center;padding:14px 0;border-top:1px solid var(--border);margin-top:4px">
+          <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Sudah pernah beli? Bagikan pengalamanmu!</p>
+          <a href="riwayat.html" style="color:var(--primary);font-size:13px;font-weight:600">Lihat Riwayat Pesanan →</a>
+        </div>` : ''}
+      `;
+    } else {
+      ulEl.innerHTML = `
+        ${divider}
+        <div style="text-align:center;padding:28px 20px">
+          <div style="font-size:36px;margin-bottom:8px">⭐</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px">Belum ada ulasan</div>
+          <div style="font-size:12px;color:var(--text-muted)">Jadilah yang pertama memberi ulasan!</div>
+          ${!rInfo?.bisa_rating ? `
+          <div style="margin-top:12px">
+            <a href="riwayat.html" style="color:var(--primary);font-size:13px;font-weight:600">Sudah pernah beli? Beri ulasan →</a>
+          </div>` : ''}
+        </div>`;
+    }
+  } catch {
+    const ulEl = document.getElementById("detailUlasan");
+    if (ulEl) ulEl.innerHTML = '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;text-align:center">Gagal memuat ulasan.</p>';
+  }
+}
+
+function refreshDetailBtn(menuId) {
+  const inCart = cart[menuId]?.jumlah || 0;
+  const m = allMenus.find(x => x.id == menuId);
+  if (!m) return;
+  const footer = document.getElementById("menuDetailFooter");
+  if (!footer) return;
+
+  if (m.stok <= 0) {
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="document.getElementById('menuDetailModal').classList.remove('show')">Tutup</button>`;
+    return;
+  }
+
+  if (!m.kantin_is_open) {
+    footer.innerHTML = `
+      <button class="btn btn-outline" onclick="document.getElementById('menuDetailModal').classList.remove('show')">Tutup</button>
+      <span style="font-size:12px;color:#555;align-self:center">🔒 Kantin sedang tutup</span>`;
+    return;
+  }
+
+  footer.innerHTML = `
+    <button class="btn btn-outline" onclick="document.getElementById('menuDetailModal').classList.remove('show')" style="flex-shrink:0">Tutup</button>
+    <div style="display:flex;gap:8px;flex:1;justify-content:flex-end;flex-wrap:wrap">
+      ${inCart ? `
+        <div style="display:flex;align-items:center;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="removeFromCart(${menuId});refreshDetailBtn(${menuId})">−</button>
+          <span style="font-weight:700;min-width:18px;text-align:center;font-size:14px">${inCart}</span>
+          <button class="btn btn-outline btn-sm" onclick="addToCart(${menuId});refreshDetailBtn(${menuId})">+</button>
+        </div>
+      ` : ''}
+      <button class="btn btn-outline" style="color:var(--primary);border-color:var(--primary)" onclick="addToCart(${menuId});refreshDetailBtn(${menuId})">
+        🛒 ${inCart ? 'Tambah' : 'Keranjang'}
+      </button>
+      <button class="btn btn-primary" onclick="bayarLangsung(${menuId})">
+        ⚡ Bayar
+      </button>
+    </div>
+  `;
+}
+
+/** Bayar langsung dari detail menu: masukkan ke keranjang lalu buka modal bayar */
+function bayarLangsung(menuId) {
+  addToCart(menuId);
+  document.getElementById("menuDetailModal").classList.remove("show");
+  openCart();
+}
+
+function addToCart(id) {
+  const menu = allMenus.find(m => m.id == id);
+  if (!menu) return;
+  if (!menu.kantin_is_open) { showToast("Kantin sedang tutup, tidak dapat memesan.", "error"); return; }
+  if (menu.stok <= 0) { showToast("Menu ini sudah habis.", "error"); return; }
+
+  // Cegah campur kantin
+  if (selectedKantinId && selectedKantinId != menu.kantin_id) {
+    showToast("Pesanan harus dari satu kantin. Kosongkan keranjang dulu.", "error");
+    return;
+  }
+  selectedKantinId = menu.kantin_id;
+
+  if (cart[id]) {
+    if (cart[id].jumlah >= menu.stok) { showToast(`Stok ${menu.nama} hanya ${menu.stok}.`, "error"); return; }
+    cart[id].jumlah++;
+  } else {
+    cart[id] = { ...menu, jumlah: 1 };
+  }
+
+  updateCartUI();
+  renderMenus();
+}
+
+function removeFromCart(id) {
+  if (!cart[id]) return;
+  cart[id].jumlah--;
+  if (cart[id].jumlah <= 0) { delete cart[id]; }
+  if (!Object.keys(cart).length) selectedKantinId = null;
+  updateCartUI();
+  renderMenus();
+}
+
+function updateCartUI() {
+  const items = Object.values(cart);
+  const count = items.reduce((s,i) => s + i.jumlah, 0);
+  const total = items.reduce((s,i) => s + Number(i.harga) * i.jumlah, 0);
+  const fab   = document.getElementById("cartFab");
+  document.getElementById("cartCount").textContent = count;
+  fab.style.display = count > 0 ? "" : "none";
+
+  document.getElementById("cartTotal").textContent = rupiah(total);
+  document.getElementById("cartItems").innerHTML = items.length ? items.map(i => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:28px">${getEmoji(i.nama_kategori)}</span>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:700">${i.nama}</div>
+        <div style="font-size:12px;color:var(--text-muted)">${rupiah(i.harga)} × ${i.jumlah}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-outline btn-sm" onclick="removeFromCart(${i.id})">−</button>
+        <span style="font-size:13px;font-weight:700;min-width:18px;text-align:center">${i.jumlah}</span>
+        <button class="btn btn-primary btn-sm" onclick="addToCart(${i.id})">+</button>
+      </div>
+      <span style="font-size:13px;font-weight:800;color:var(--primary);min-width:80px;text-align:right">${rupiah(Number(i.harga)*i.jumlah)}</span>
+    </div>
+  `).join("") : `<div style="text-align:center;padding:30px;color:var(--text-muted)">Keranjang kosong.</div>`;
+}
+
+function openCart()  {
+  // Update waktu saat cart dibuka
+  const now = new Date();
+  const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][now.getDay()];
+  const elW = document.getElementById("cartWaktu");
+  const elT = document.getElementById("cartTanggal");
+  if (elW) elW.textContent = now.toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit"});
+  if (elT) elT.textContent = `${hari}, ${now.toLocaleDateString("id-ID", {day:"numeric", month:"short", year:"numeric"})}`;
+  document.getElementById("cartModal").classList.add("show");
+}
+function closeCart() { document.getElementById("cartModal").classList.remove("show"); }
+
+async function submitOrder() {
+  const items = Object.values(cart);
+  if (!items.length) return;
+  const orderBtn = document.getElementById("orderBtn");
+  const alertEl  = document.getElementById("cartAlert");
+  alertEl.className = "alert";
+  orderBtn.disabled = true;
+  orderBtn.innerHTML = '<span class="spinner"></span> Membuat pesanan...';
+
+  try {
+    // 1. Buat pesanan ke backend
+    const payload = {
+      pembeli_id: currentUser.id,
+      kantin_id: selectedKantinId,
+      catatan:   document.getElementById("catatanInput").value,
+      items: items.map(i => ({ menu_id: i.id, jumlah: i.jumlah }))
+    };
+    const res  = await fetch("/api/pesanan/index.php", {
+      method:"POST", headers: authHeaders(),
+      credentials:"same-origin", body:JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+
+    const pesananId = data.pesanan_id;
+    const kodePesanan = data.kode_pesanan;
+
+    // Reset cart UI
+    cart = {}; selectedKantinId = null;
+    updateCartUI(); renderMenus();
+    closeCart();
+
+    // 2. Request Snap token dari backend
+    orderBtn.innerHTML = '<span class="spinner"></span> Menyiapkan pembayaran...';
+    const chargeRes = await fetch("/api/payment/charge.php", {
+      method:"POST", headers: authHeaders(),
+      credentials:"same-origin", body:JSON.stringify({ pesanan_id: pesananId })
+    });
+    const chargeData = await chargeRes.json();
+    if (!chargeData.success) {
+      // Pesanan tetap tersimpan, tapi pembayaran gagal disiapkan
+      showToast(`Pesanan ${kodePesanan} dibuat. Pembayaran gagal: ${chargeData.message}`, "error");
+      await loadMenu();
+      return;
+    }
+
+    // 3. Buka Midtrans Snap popup
+    if (!window.snap) {
+      showToast(`Pesanan ${kodePesanan} dibuat. Selesaikan pembayaran di halaman Riwayat.`);
+      setTimeout(() => { window.location.href = "riwayat.html"; }, 1500);
+      return;
+    }
+    showToast(`Pesanan ${kodePesanan} dibuat! Lanjut ke pembayaran...`);
+    window.snap.pay(chargeData.snap_token, {
+      onSuccess: async function(result) {
+        showToast(`Pembayaran berhasil!`);
+        await syncPaymentStatus(kodePesanan);
+        pollNotifNow(); // segera update badge notif
+        setTimeout(() => { window.location.href = "riwayat.html"; }, 1500);
+      },
+      onPending: async function(result) {
+        showToast(`Pembayaran tertunda. Selesaikan sebelum kedaluwarsa.`);
+        await syncPaymentStatus(kodePesanan);
+        pollNotifNow();
+        setTimeout(() => { window.location.href = "riwayat.html"; }, 1500);
+      },
+      onError: async function(result) {
+        showToast(`Pembayaran gagal. Coba lagi di Riwayat.`, "error");
+        await syncPaymentStatus(kodePesanan);
+        pollNotifNow();
+        setTimeout(() => { window.location.href = "riwayat.html"; }, 1500);
+      },
+      onClose: function() {
+        showToast(`Pembayaran dibatalkan. Bayar nanti di Riwayat.`, "error");
+        setTimeout(() => { window.location.href = "riwayat.html"; }, 1500);
+      }
+    });
+
+    // Reload menu to update stok
+    await loadMenu();
+  } catch(err) {
+    alertEl.textContent = err.message;
+    alertEl.className = "alert alert-error show";
+  } finally {
+    orderBtn.disabled = false;
+    orderBtn.textContent = "Buat Pesanan";
+  }
+}
+
+// ── Rating Menu ───────────────────────────────────────────────
+/**
+ * Load semua menu yang sudah pernah dipesan user (pesanan selesai)
+ * beserta rating yang mungkin sudah diberikan.
+ * Response: { data: [{ menu_id, pesanan_id, rating, komentar }] }
+ */
+async function loadMenuRatingInfo() {
+  try {
+    const res  = await fetch("/api/ulasan/index.php?my_ratings=1", {
+      credentials: "same-origin", headers: authHeaders()
+    });
+    const data = await res.json();
+    menuRatingInfo = {};
+    (data.data || []).forEach(r => {
+      // Gunakan Number() agar key konsisten dengan menuId dari template HTML
+      menuRatingInfo[Number(r.menu_id)] = {
+        bisa_rating: true,
+        pesanan_id:  r.pesanan_id,
+        rating:      r.rating   ? Number(r.rating)   : null,
+        komentar:    r.komentar || null
+      };
+    });
+  } catch {}
+}
+
+/** Buka modal rating untuk satu menu */
+function bukaRatingMenu(menuId) {
+  const m    = allMenus.find(x => x.id == menuId);
+  const info = menuRatingInfo[Number(menuId)];
+  if (!m || !info) return;
+
+  const existing = info.rating || 0;
+
+  document.getElementById("ratingMenuNama").textContent   = m.nama;
+  document.getElementById("ratingMenuKantin").textContent = `📍 ${m.nama_kantin}`;
+  document.getElementById("ratingKomentar").value         = info.komentar || "";
+  document.getElementById("ratingMenuId").value           = menuId;
+  document.getElementById("ratingPesananId").value        = info.pesanan_id;
+  document.getElementById("ratingAlert").className        = "alert";
+
+  // Set bintang
+  setBintangRating(existing, false);
+  document.getElementById("ratingMenuModal").classList.add("show");
+}
+
+function setBintangRating(val, save = true) {
+  const container = document.getElementById("ratingStars");
+  if (!container) return;
+  container.querySelectorAll("span[data-rv]").forEach(s => {
+    const n = Number(s.dataset.rv);
+    s.textContent   = n <= val ? "★" : "☆";
+    s.style.color   = n <= val ? "var(--accent)" : "#ccc";
+  });
+  if (save) container.dataset.rating = val;
+  const labels = ["", "Kurang", "Cukup", "Bagus", "Sangat Bagus", "Luar Biasa!"];
+  const lbl = document.getElementById("ratingLabelText");
+  if (lbl) lbl.textContent = val > 0 ? labels[val] : "";
+}
+
+async function submitRatingMenu() {
+  const menuId    = Number(document.getElementById("ratingMenuId").value);
+  const pesananId = Number(document.getElementById("ratingPesananId").value);
+  const rating    = Number(document.getElementById("ratingStars").dataset.rating || 0);
+  const komentar  = document.getElementById("ratingKomentar").value.trim();
+  const alertEl   = document.getElementById("ratingAlert");
+
+  if (!rating) {
+    alertEl.textContent = "Pilih minimal 1 bintang.";
+    alertEl.className   = "alert alert-error show";
+    return;
+  }
+
+  const btn = document.getElementById("ratingSubmitBtn");
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+  alertEl.className = "alert";
+
+  try {
+    const res  = await fetch("/api/ulasan/index.php", {
+      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      body: JSON.stringify({
+        pesanan_id: pesananId,
+        ulasan: [{ menu_id: menuId, rating, komentar }]
+      })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+
+    showToast("Rating berhasil disimpan! ⭐");
+    // Update cache lokal
+    if (menuRatingInfo[Number(menuId)]) {
+      menuRatingInfo[Number(menuId)].rating   = rating;
+      menuRatingInfo[Number(menuId)].komentar = komentar;
+    }
+    // Update rata-rata di allMenus agar tampilan kartu ikut refresh
+    const idx = allMenus.findIndex(x => x.id == menuId);
+    if (idx >= 0) {
+      try {
+        const rr   = await fetch(`/api/ulasan/index.php?menu_id=${menuId}`);
+        const rd   = await rr.json();
+        allMenus[idx].rata_rata   = rd.rata_rata;
+        allMenus[idx].total_ulasan= rd.total;
+      } catch {}
+    }
+    renderMenus();
+    document.getElementById("ratingMenuModal").classList.remove("show");
+    // Refresh detail modal jika masih terbuka
+    if (document.getElementById("menuDetailModal").classList.contains("show")) {
+      showMenuDetail(menuId);
+    }
+  } catch (err) {
+    alertEl.textContent = err.message || "Gagal menyimpan rating.";
+    alertEl.className   = "alert alert-error show";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Simpan Rating";
+  }
+}
+</script>
+<!-- Modal Rating Menu -->
+<div class="modal-backdrop" id="ratingMenuModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header">
+      <span class="modal-title">⭐ Beri Rating</span>
+      <button class="modal-close" onclick="document.getElementById('ratingMenuModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:15px;font-weight:800;margin-bottom:4px" id="ratingMenuNama">—</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px" id="ratingMenuKantin">—</div>
+      <!-- Bintang interaktif -->
+      <div style="display:flex;gap:6px;margin-bottom:16px;justify-content:center"
+           id="ratingStars" data-rating="0">
+        <span data-rv="1" onclick="setBintangRating(1)" onmouseover="setBintangRating(1,false)" onmouseout="setBintangRating(Number(document.getElementById('ratingStars').dataset.rating),false)"
+          style="font-size:36px;cursor:pointer;transition:.1s;color:#ccc">☆</span>
+        <span data-rv="2" onclick="setBintangRating(2)" onmouseover="setBintangRating(2,false)" onmouseout="setBintangRating(Number(document.getElementById('ratingStars').dataset.rating),false)"
+          style="font-size:36px;cursor:pointer;transition:.1s;color:#ccc">☆</span>
+        <span data-rv="3" onclick="setBintangRating(3)" onmouseover="setBintangRating(3,false)" onmouseout="setBintangRating(Number(document.getElementById('ratingStars').dataset.rating),false)"
+          style="font-size:36px;cursor:pointer;transition:.1s;color:#ccc">☆</span>
+        <span data-rv="4" onclick="setBintangRating(4)" onmouseover="setBintangRating(4,false)" onmouseout="setBintangRating(Number(document.getElementById('ratingStars').dataset.rating),false)"
+          style="font-size:36px;cursor:pointer;transition:.1s;color:#ccc">☆</span>
+        <span data-rv="5" onclick="setBintangRating(5)" onmouseover="setBintangRating(5,false)" onmouseout="setBintangRating(Number(document.getElementById('ratingStars').dataset.rating),false)"
+          style="font-size:36px;cursor:pointer;transition:.1s;color:#ccc">☆</span>
+      </div>
+      <div id="ratingLabelText" style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:14px;min-height:16px"></div>
+      <div class="form-group" style="margin-bottom:0">
+        <label class="form-label">Komentar <span style="color:var(--text-muted);font-weight:400">(opsional)</span></label>
+        <textarea class="form-control" id="ratingKomentar" rows="3"
+          placeholder="Bagikan pengalamanmu tentang menu ini..."></textarea>
+      </div>
+      <div class="alert" id="ratingAlert" style="margin-top:12px;margin-bottom:0"></div>
+      <!-- Hidden fields -->
+      <input type="hidden" id="ratingMenuId">
+      <input type="hidden" id="ratingPesananId">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('ratingMenuModal').classList.remove('show')">Batal</button>
+      <button class="btn btn-primary" id="ratingSubmitBtn" onclick="submitRatingMenu()">Simpan Rating</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

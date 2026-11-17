@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detail Kantin | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .kantin-hero {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .kantin-hero-icon {
+      width: 64px; height: 64px;
+      background: rgba(255,255,255,.18);
+      border-radius: 16px;
+      display: grid; place-items: center;
+      font-size: 32px; flex-shrink: 0;
+    }
+    .kantin-hero-name { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .kantin-hero-meta { font-size: 13px; opacity: .85; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 20px;
+      font-size: 12px; font-weight: 700;
+    }
+    .status-open  { background: rgba(255,255,255,.2); color:#fff; }
+    .status-close { background: rgba(220,53,69,.25); color:#ffc8cc; }
+    .jam-grid {
+      display: grid;
+      grid-template-columns: 100px 1fr 1fr;
+      gap: 0;
+    }
+    .jam-row {
+      display: contents;
+    }
+    .jam-row > * {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .jam-row:last-child > * { border-bottom: none; }
+    .jam-row.today > * { background: var(--primary-light); font-weight: 700; color: var(--primary); }
+    .jam-row.tutup > * { color: var(--text-muted); }
+    .jam-day { font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu Utama</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-menu" href="menu.html"><span class="icon">🍱</span> Pesan Makanan</a>
+      <a class="nav-item" id="nav-riwayat" href="riwayat.html"><span class="icon">📋</span> Riwayat Pesanan</a>
+      <a class="nav-item" id="nav-notif" href="notifikasi.html">
+        <span class="icon">🔔</span> Notifikasi
+        <span class="nav-badge" id="notifBadge" style="display:none">0</span>
+      </a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title" id="topbarTitle">Detail Kantin</span>
+      <div class="topbar-actions">
+        <a href="menu.html" class="btn btn-primary btn-sm" id="pesanBtn" style="display:none">🍱 Pesan di sini</a>
+      </div>
+    </header>
+
+    <div class="page-body" id="pageBody">
+      <div class="empty-state"><div class="empty-icon">⏳</div><div class="empty-title">Memuat...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item active" href="menu.html"><span class="bn-icon">🍱</span><span class="bn-label">Pesan</span></a>
+  <a class="bottom-nav-item" href="riwayat.html"><span class="bn-icon">📋</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span><span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
+
+<script src="../assets/js/app.js"></script>
+<script>
+const params   = new URLSearchParams(location.search);
+const kantinId = params.get("id");
+
+(async () => {
+  const user = await requireLogin("pembeli");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+
+  if (!kantinId) {
+    document.getElementById("pageBody").innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><div class="empty-title">Kantin tidak ditemukan</div><div class="empty-desc">Parameter kantin tidak valid.</div><div class="empty-action"><a href="menu.html" class="btn btn-primary">← Kembali ke Menu</a></div></div>`;
+    return;
+  }
+
+  // Load data kantin + jam operasional secara paralel
+  const [kantinRes, jamRes, menuRes] = await Promise.all([
+    fetch(`/api/kantin/index.php`).then(r => r.json()),
+    fetch(`/api/jam/index.php?kantin_id=${kantinId}`).then(r => r.json()),
+    fetch(`/api/menu/index.php?kantin_id=${kantinId}`).then(r => r.json()),
+  ]);
+
+  const kantin = (kantinRes.data || []).find(k => String(k.id) === String(kantinId));
+  if (!kantin) {
+    document.getElementById("pageBody").innerHTML = `<div class="empty-state"><div class="empty-icon">🏪</div><div class="empty-title">Kantin tidak ditemukan</div><div class="empty-desc">Kantin ini mungkin sudah tidak aktif.</div><div class="empty-action"><a href="menu.html" class="btn btn-primary">← Kembali ke Menu</a></div></div>`;
+    return;
+  }
+
+  document.title = `${kantin.nama} | Kantin Kampus`;
+  document.getElementById("topbarTitle").textContent = kantin.nama;
+
+  const isBuka = jamRes.is_buka_sekarang;
+  const jamData = jamRes.data || [];
+  const menus   = menuRes.data || [];
+  const today   = new Date().getDay();
+
+  // Update tombol pesan
+  const pesanBtn = document.getElementById("pesanBtn");
+  pesanBtn.href = `menu.html?kantin_id=${kantinId}`;
+  pesanBtn.style.display = "";
+
+  // Render halaman
+  const namaHari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+
+  document.getElementById("pageBody").innerHTML = `
+    <!-- Hero -->
+    <div class="kantin-hero">
+      <div class="kantin-hero-icon">🏪</div>
+      <div style="flex:1">
+        <div class="kantin-hero-name">${kantin.nama}</div>
+        <div class="kantin-hero-meta">
+          ${kantin.lokasi ? `📍 ${kantin.lokasi}` : ''}
+          ${kantin.nama_pengelola ? ` &nbsp;·&nbsp; 👤 ${kantin.nama_pengelola}` : ''}
+        </div>
+        <div style="margin-top:8px">
+          <span class="status-pill ${isBuka ? 'status-open' : 'status-close'}">
+            ${isBuka ? '🟢 Buka Sekarang' : '🔴 Tutup'}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    ${kantin.deskripsi ? `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title" style="margin-bottom:8px">Tentang Kantin</div>
+      <p style="font-size:13px;color:var(--text-muted);line-height:1.6">${kantin.deskripsi}</p>
+    </div>` : ''}
+
+    <!-- Jam Operasional -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header">
+        <span class="card-title">🕐 Jam Operasional</span>
+      </div>
+      ${jamData.length ? `
+      <div class="jam-grid">
+        <div style="padding:8px 12px;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:.5px;border-bottom:2px solid var(--border)">HARI</div>
+        <div style="padding:8px 12px;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:.5px;border-bottom:2px solid var(--border)">BUKA</div>
+        <div style="padding:8px 12px;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:.5px;border-bottom:2px solid var(--border)">TUTUP</div>
+        ${jamData.map(j => `
+        <div class="jam-row ${Number(j.hari) === today ? 'today' : ''} ${!j.is_active ? 'tutup' : ''}">
+          <div class="jam-day">${j.nama_hari}${Number(j.hari) === today ? ' <span style="font-size:10px;background:var(--primary);color:#fff;padding:1px 5px;border-radius:4px">Hari ini</span>' : ''}</div>
+          <div>${j.is_active ? j.jam_buka?.slice(0,5) : '—'}</div>
+          <div>${j.is_active ? j.jam_tutup?.slice(0,5) : 'Libur'}</div>
+        </div>`).join("")}
+      </div>` : `<p style="font-size:13px;color:var(--text-muted)">Jam operasional belum diatur.</p>`}
+    </div>
+
+    <!-- Menu Tersedia -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🍱 Menu Tersedia (${menus.length})</span>
+        <a href="menu.html?kantin_id=${kantinId}" class="btn btn-primary btn-sm">Pesan Sekarang</a>
+      </div>
+      ${menus.length ? `
+      <div style="display:grid;gap:10px">
+        ${menus.slice(0,6).map(m => `
+        <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
+          <div style="width:44px;height:44px;background:var(--bg);border-radius:10px;display:grid;place-items:center;font-size:22px;flex-shrink:0">
+            ${m.foto ? `<img src="../${m.foto}" style="width:44px;height:44px;object-fit:cover;border-radius:10px">` : getMenuEmoji(m.nama_kategori)}
+          </div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${m.nama}</div>
+            <div style="font-size:11px;color:var(--text-muted)">${m.nama_kategori || ''}</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:13px;font-weight:800;color:var(--primary)">${rupiah(m.harga)}</div>
+            ${m.stok <= 0 ? '<div style="font-size:10px;color:var(--danger);font-weight:700">Habis</div>' : `<div style="font-size:10px;color:var(--success)">Tersedia</div>`}
+          </div>
+        </div>`).join("")}
+        ${menus.length > 6 ? `<div style="text-align:center;padding:8px 0"><a href="menu.html?kantin_id=${kantinId}" style="color:var(--primary);font-size:13px;font-weight:600">Lihat semua ${menus.length} menu →</a></div>` : ''}
+      </div>` : `
+      <div class="empty-state" style="padding:30px 20px">
+        <div class="empty-icon" style="font-size:36px">🍽️</div>
+        <div class="empty-desc">Belum ada menu tersedia.</div>
+      </div>`}
+    </div>
+  `;
+})();
+
+function getMenuEmoji(kat) {
+  const map = { "Makanan Berat":"🍚","Makanan Ringan":"🍟","Minuman":"🥤","Dessert":"🍰","Paket Hemat":"🎁" };
+  return map[kat] || "🍽️";
+}
+</script>
+</body>
+</html>

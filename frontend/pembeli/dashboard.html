@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    /* ── Avatar dropdown ── */
+    .avatar-wrap { position: relative; }
+    .avatar {
+      width: 36px; height: 36px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 50%;
+      display: grid; place-items: center;
+      font-weight: 700; font-size: 14px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: .15s;
+      user-select: none;
+    }
+    .avatar:hover { border-color: var(--primary); }
+    .avatar-dropdown {
+      display: none;
+      position: absolute; top: calc(100% + 10px); right: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.12);
+      min-width: 200px;
+      z-index: 200;
+      overflow: hidden;
+      animation: fadeUp .15s ease;
+    }
+    .avatar-dropdown.open { display: block; }
+    .avatar-dd-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .avatar-dd-name { font-size: 13px; font-weight: 700; }
+    .avatar-dd-email { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .avatar-dd-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 16px;
+      font-size: 13px; font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      transition: .12s;
+      border: none; background: none; width: 100%; text-align: left;
+      text-decoration: none;
+    }
+    .avatar-dd-item:hover { background: var(--bg); color: var(--primary); }
+    .avatar-dd-item.danger { color: var(--danger); }
+    .avatar-dd-item.danger:hover { background: var(--danger-light); color: var(--danger); }
+    .avatar-dd-divider { height: 1px; background: var(--border); margin: 4px 0; }
+
+    /* ── Stat card improvement ── */
+    .stat-hint {
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 4px; font-weight: 500;
+    }
+    .stat-trend {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 700; margin-top: 4px;
+    }
+    .stat-trend.up { color: var(--success); }
+    .stat-trend.neutral { color: var(--text-muted); }
+
+    /* ── Mobile-friendly table (card stack on small screens) ── */
+    @media (max-width: 600px) {
+      .recent-table { display: none; }
+      .recent-cards { display: flex; flex-direction: column; gap: 12px; }
+    }
+    @media (min-width: 601px) {
+      .recent-table { display: table; width: 100%; border-collapse: collapse; font-size: 13px; }
+      .recent-cards { display: none; }
+    }
+    .order-card-mobile {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .order-card-mobile .ocm-top {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .order-card-mobile .ocm-code { font-size: 13px; font-weight: 700; }
+    .order-card-mobile .ocm-row {
+      display: flex; justify-content: space-between;
+      font-size: 12px; color: var(--text-muted);
+      margin-top: 4px;
+    }
+    .order-card-mobile .ocm-row span:last-child { color: var(--text); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">K</div>
+      <span>Kantin<span class="brand-light">Kampus</span></span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu Utama</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-menu" href="menu.html"><span class="icon">🍱</span> Pesan Makanan</a>
+      <a class="nav-item" id="nav-riwayat" href="riwayat.html"><span class="icon">📋</span> Riwayat Pesanan</a>
+      <a class="nav-item" id="nav-notif" href="notifikasi.html">
+        <span class="icon">🔔</span> Notifikasi
+        <span class="nav-badge" id="notifBadge" style="display:none">0</span>
+      </a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Beranda</span>
+      <div class="topbar-actions">
+        <!-- Avatar dengan dropdown -->
+        <div class="avatar-wrap" id="avatarWrap">
+          <div class="avatar" id="userAvatar" onclick="toggleAvatarDropdown()" title="Profil">A</div>
+          <div class="avatar-dropdown" id="avatarDropdown">
+            <div class="avatar-dd-header">
+              <div class="avatar-dd-name" id="ddUserName">—</div>
+              <div class="avatar-dd-email" id="ddUserEmail">—</div>
+            </div>
+            <a href="profil.html" class="avatar-dd-item">👤 Profil Saya</a>
+            <a href="profil.html#password" class="avatar-dd-item">🔒 Ganti Password</a>
+            <div class="avatar-dd-divider"></div>
+            <button class="avatar-dd-item danger" onclick="logout()">🚪 Keluar</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <!-- Greeting -->
+      <div style="margin-bottom:24px">
+        <h2 style="font-size:22px;font-weight:800;letter-spacing:-.5px">Halo, <span id="greetName">—</span> 👋</h2>
+        <p style="color:var(--text-muted);font-size:13px;margin-top:4px" id="greetDate">Hari ini mau makan apa?</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card green">
+          <div class="stat-icon">📋</div>
+          <div class="stat-label">Total Pesanan</div>
+          <div class="stat-value" id="statTotal">—</div>
+          <div class="stat-hint">Semua pesanan yang pernah dibuat</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-icon">⏳</div>
+          <div class="stat-label">Sedang Diproses</div>
+          <div class="stat-value" id="statPending">—</div>
+          <div class="stat-hint">Menunggu konfirmasi / dimasak</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-icon">✅</div>
+          <div class="stat-label">Pesanan Selesai</div>
+          <div class="stat-value" id="statSelesai">—</div>
+          <div class="stat-hint">Pesanan berhasil diterima</div>
+        </div>
+      </div>
+
+      <!-- Quick order CTA -->
+      <div class="card" style="margin-bottom:24px;background:linear-gradient(135deg,#27734d,#1c583a);color:#fff;border:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">
+          <div>
+            <div style="font-size:18px;font-weight:800;margin-bottom:6px">Lapar? Pesan Sekarang!</div>
+            <div style="font-size:13px;opacity:.85">Lihat menu tersedia dan buat pesananmu.</div>
+          </div>
+          <a href="menu.html" class="btn" style="background:#fff;color:#27734d;font-weight:700">🍱 Lihat Menu</a>
+        </div>
+      </div>
+
+      <!-- Pesanan Terbaru -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Pesanan Terbaru</span>
+          <a href="riwayat.html" class="btn btn-outline btn-sm">Lihat Semua</a>
+        </div>
+
+        <!-- Desktop: table -->
+        <div class="table-wrap">
+          <table class="recent-table">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Kantin</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Waktu</th>
+              </tr>
+            </thead>
+            <tbody id="recentTable">
+              <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:30px">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile: card stack -->
+        <div class="recent-cards" id="recentCards">
+          <div style="text-align:center;color:var(--text-muted);padding:20px">Memuat data...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+// ── Avatar dropdown ──────────────────────────────────────────
+function toggleAvatarDropdown() {
+  document.getElementById("avatarDropdown").classList.toggle("open");
+}
+// Tutup dropdown saat klik di luar
+document.addEventListener("click", function(e) {
+  const wrap = document.getElementById("avatarWrap");
+  if (wrap && !wrap.contains(e.target)) {
+    document.getElementById("avatarDropdown").classList.remove("open");
+  }
+});
+
+// ── Main init ────────────────────────────────────────────────
+(async () => {
+  const user = await requireLogin("pembeli");
+  if (!user) return;
+
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-dashboard");
+
+  // Greeting dengan tanggal
+  document.getElementById("greetName").textContent = user.nama.split(" ")[0];
+  document.getElementById("ddUserName").textContent = user.nama;
+  document.getElementById("ddUserEmail").textContent = user.email || user.role;
+  const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+  const now = new Date();
+  document.getElementById("greetDate").textContent =
+    `${hari[now.getDay()]}, ${now.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})}`;
+
+  // Load stats
+  const res  = await fetch(`/api/dashboard/stats.php?user_id=${user.id}&role=pembeli`, {
+    headers: authHeaders(), credentials: "same-origin"
+  });
+  const data = await res.json();
+  if (!data.success) return;
+
+  document.getElementById("statTotal").textContent   = data.stats.total_pesanan ?? 0;
+  document.getElementById("statPending").textContent = data.stats.pending ?? 0;
+  document.getElementById("statSelesai").textContent = data.stats.selesai ?? 0;
+
+  // Notif badge
+  if (data.unread_notif > 0) {
+    const b = document.getElementById("notifBadge");
+    b.textContent = data.unread_notif;
+    b.style.display = "";
+  }
+
+  // Render pesanan — tabel & card mobile
+  const tbody  = document.getElementById("recentTable");
+  const cards  = document.getElementById("recentCards");
+
+  if (!data.recent_pesanan?.length) {
+    const empty = `<div style="text-align:center;color:var(--text-muted);padding:30px">Belum ada pesanan. <a href="menu.html" style="color:var(--primary);font-weight:600">Pesan sekarang →</a></div>`;
+    tbody.innerHTML = `<tr><td colspan="5">${empty}</td></tr>`;
+    cards.innerHTML = empty;
+    return;
+  }
+
+  // Desktop table rows
+  tbody.innerHTML = data.recent_pesanan.map(p => `
+    <tr>
+      <td><strong>${p.kode_pesanan}</strong></td>
+      <td>${p.kantin}</td>
+      <td>Rp ${Number(p.total_harga).toLocaleString("id-ID")}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="color:var(--text-muted);font-size:12px">${timeAgo(p.created_at)}</td>
+    </tr>
+  `).join("");
+
+  // Mobile cards
+  cards.innerHTML = data.recent_pesanan.map(p => `
+    <div class="order-card-mobile">
+      <div class="ocm-top">
+        <span class="ocm-code">${p.kode_pesanan}</span>
+        ${statusBadge(p.status)}
+      </div>
+      <div class="ocm-row"><span>Kantin</span><span>${p.kantin}</span></div>
+      <div class="ocm-row"><span>Total</span><span>Rp ${Number(p.total_harga).toLocaleString("id-ID")}</span></div>
+      <div class="ocm-row"><span>Waktu</span><span>${timeAgo(p.created_at)}</span></div>
+    </div>
+  `).join("");
+})();
+</script>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item active" href="dashboard.html">
+    <span class="bn-icon">🏠</span>
+    <span class="bn-label">Beranda</span>
+  </a>
+  <a class="bottom-nav-item" href="menu.html">
+    <span class="bn-icon">🍱</span>
+    <span class="bn-label">Pesan</span>
+  </a>
+  <a class="bottom-nav-item" href="riwayat.html">
+    <span class="bn-icon">📋</span>
+    <span class="bn-label">Pesanan</span>
+  </a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span>
+    <span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html">
+    <span class="bn-icon">👤</span>
+    <span class="bn-label">Profil</span>
+  </a>
+</nav>
+</body>
+</html>

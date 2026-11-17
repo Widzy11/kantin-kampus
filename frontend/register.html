@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar | Kantin Kampus</title>
+  <link rel="stylesheet" href="assets/css/login.css">
+  <style>
+    .form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    .form-group{margin-bottom:16px;}
+    .form-group label{display:block;font-size:13px;font-weight:700;margin-bottom:8px;}
+    .form-group select{width:100%;height:52px;border:1px solid #e5e9e2;border-radius:11px;
+      padding:0 14px;font-family:inherit;font-size:13px;color:#202c24;background:#fff;outline:none;}
+    .form-group select:focus{border-color:#27734d;box-shadow:0 0 0 3px rgba(39,115,77,.08);}
+    @media(max-width:600px){.form-row-2{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+<main class="login-container">
+  <section class="login-visual">
+    <div class="brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <div class="visual-content">
+      <span class="eyebrow">BERGABUNG SEKARANG</span>
+      <h1>Daftar &amp;<br>mulai <span>memesan.</span></h1>
+      <p>Buat akunmu dalam hitungan detik dan nikmati kemudahan memesan makanan di kantin kampus.</p>
+      <div class="food-card">
+        <div class="food-emoji">🎓</div>
+        <div><strong>Untuk Mahasiswa &amp; Dosen</strong><small>Daftar gratis, pesan kapan saja.</small></div>
+        <span class="food-arrow">↗</span>
+      </div>
+    </div>
+    <div class="visual-footer">© 2026 Kantin Kampus</div>
+  </section>
+
+  <section class="login-form-section">
+    <div class="form-wrapper">
+      <div class="mobile-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+      <div class="form-heading">
+        <span class="welcome-label">BUAT AKUN BARU</span>
+        <h2>Daftar sekarang</h2>
+        <p>Isi data dirimu untuk membuat akun.</p>
+      </div>
+
+      <form id="registerForm">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="nama">Nama Lengkap</label>
+            <div class="input-wrapper">
+              <span class="input-icon">👤</span>
+              <input type="text" id="nama" placeholder="Nama lengkap" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="nim">NIM (opsional)</label>
+            <div class="input-wrapper">
+              <span class="input-icon">#</span>
+              <input type="text" id="nim" placeholder="Nomor Induk">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <div class="input-wrapper">
+            <span class="input-icon">✉</span>
+            <input type="email" id="email" placeholder="email@contoh.com" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="buyer_type">Tipe Akun</label>
+          <select id="buyer_type">
+            <option value="mahasiswa">Mahasiswa</option>
+            <option value="dosen">Dosen / Staf</option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">♙</span>
+              <input type="password" id="password" placeholder="Min. 8 karakter" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="confirm_password">Konfirmasi Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">♙</span>
+              <input type="password" id="confirm_password" placeholder="Ulangi password" required>
+            </div>
+          </div>
+        </div>
+
+        <div id="message" class="message" role="alert"></div>
+
+        <button type="submit" class="login-button" id="registerButton">
+          <span id="buttonText">Buat Akun</span><span class="button-arrow">→</span>
+        </button>
+      </form>
+
+      <div class="form-bottom"><p>Sudah punya akun? <a href="login.html">Masuk di sini</a></p></div>
+      <div class="security-note">🔒 Data Anda dienkripsi dan aman.</div>
+    </div>
+  </section>
+</main>
+<script>
+const form = document.getElementById("registerForm");
+const btn  = document.getElementById("registerButton");
+const txt  = document.getElementById("buttonText");
+const msg  = document.getElementById("message");
+
+function showMsg(text, type="error"){
+  msg.textContent = text;
+  msg.className = "message " + type;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const nama     = document.getElementById("nama").value.trim();
+  const nim      = document.getElementById("nim").value.trim();
+  const email    = document.getElementById("email").value.trim();
+  const buyer_type = document.getElementById("buyer_type").value;
+  const password = document.getElementById("password").value;
+  const confirm  = document.getElementById("confirm_password").value;
+
+  if (password !== confirm) { showMsg("Password tidak cocok."); return; }
+  if (password.length < 8)  { showMsg("Password minimal 8 karakter."); return; }
+
+  btn.disabled = true; txt.textContent = "Memproses..."; msg.className = "message";
+
+  try {
+    const res  = await fetch("/api/auth/register.php", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      credentials:"same-origin",
+      body: JSON.stringify({nama, nim, email, buyer_type, password})
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) throw new Error(data.message || "Registrasi gagal.");
+    showMsg("Akun berhasil dibuat! Mengalihkan ke halaman login...", "success");
+    setTimeout(() => window.location.href = "login.html", 1500);
+  } catch(err) {
+    showMsg(err.message);
+  } finally {
+    btn.disabled = false; txt.textContent = "Buat Akun";
+  }
+});
+</script>
+</body>
+</html>

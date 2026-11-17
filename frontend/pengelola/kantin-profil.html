@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Kantin | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .kantin-hero {
+      position: relative;
+      height: 180px;
+      background: var(--primary-light);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .kantin-hero img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .kantin-hero-placeholder {
+      font-size: 64px;
+    }
+    .kantin-hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.45) 0%, transparent 60%);
+    }
+    .kantin-hero-name {
+      position: absolute;
+      bottom: 14px; left: 18px;
+      color: #fff;
+      font-size: 20px; font-weight: 800;
+      text-shadow: 0 1px 4px rgba(0,0,0,.5);
+    }
+    .status-buka {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 700;
+    }
+    .toggle-switch {
+      position: relative; width: 44px; height: 24px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--border); border-radius: 24px;
+      cursor: pointer; transition: .2s;
+    }
+    .toggle-slider:before {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: .2s;
+    }
+    input:checked + .toggle-slider { background: var(--primary); }
+    input:checked + .toggle-slider:before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Kelola Kantin</div>
+      <a class="nav-item" id="nav-dashboard"      href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan"         href="pesanan.html"><span class="icon">📦</span> Pesanan Masuk</a>
+      <a class="nav-item" id="nav-menu"            href="menu.html"><span class="icon">🍱</span> Kelola Menu</a>
+      <a class="nav-item" id="nav-kantin-profil"   href="kantin-profil.html"><span class="icon">🏪</span> Profil Kantin</a>
+      <a class="nav-item" id="nav-jam"             href="jam.html"><span class="icon">🕐</span> Jam Operasional</a>
+      <a class="nav-item" id="nav-notif"           href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil"          href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Profil Kantin</span>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="saveKantin()">💾 Simpan</button>
+      </div>
+    </header>
+
+    <div class="page-body" style="max-width:680px">
+      <!-- Selector kantin jika pengelola punya lebih dari 1 -->
+      <div id="kantinSelectorWrap" style="display:none;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:13px;font-weight:700;color:var(--text-muted)">🏪 Pilih Kantin:</span>
+          <select class="form-control" id="kantinSelector" style="max-width:220px" onchange="gantiKantin(this.value)"></select>
+        </div>
+      </div>
+
+      <!-- Hero / foto kantin -->
+      <div class="kantin-hero" id="kantinHero">
+        <span class="kantin-hero-placeholder">🏪</span>
+        <div class="kantin-hero-overlay"></div>
+        <span class="kantin-hero-name" id="heroName">—</span>
+      </div>
+
+      <!-- Status buka / tutup manual -->
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <div style="font-size:14px;font-weight:700">Status Kantin</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Override jadwal otomatis</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div id="statusBadge" class="status-buka" style="background:var(--bg)">— Memuat...</div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="manualToggle" onchange="toggleStatus(this.checked)">
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--text-muted)">
+          💡 Untuk mengatur jadwal mingguan, buka <a href="jam.html" style="color:var(--primary)">Jam Operasional</a>.
+        </div>
+      </div>
+
+      <!-- Form edit profil kantin -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">Informasi Kantin</span></div>
+
+        <div class="form-group">
+          <label class="form-label">Nama Kantin *</label>
+          <input class="form-control" id="fNama" placeholder="Nama kantin">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Deskripsi</label>
+          <textarea class="form-control" id="fDeskripsi" rows="3" placeholder="Ceritakan tentang kantinmu..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lokasi / Alamat</label>
+          <input class="form-control" id="fLokasi" placeholder="Contoh: Gedung A, Lantai 1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">URL Foto <span style="color:var(--text-muted);font-weight:400">(opsional)</span></label>
+          <input class="form-control" id="fFoto" placeholder="assets/img/kantin/nama-foto.jpg" oninput="previewFoto(this.value)">
+          <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Path relatif dari folder frontend.</div>
+        </div>
+
+        <div class="alert" id="kantinAlert"></div>
+      </div>
+
+      <!-- Statistik ringkas -->
+      <div class="card" style="margin-top:20px">
+        <div class="card-header"><span class="card-title">Statistik Kantin</span></div>
+        <div class="stats-grid" id="kantinStats">
+          <div class="stat-card green"><div class="stat-icon">🍱</div><div class="stat-label">Total Menu</div><div class="stat-value" id="statMenu">—</div></div>
+          <div class="stat-card orange"><div class="stat-icon">📦</div><div class="stat-label">Total Pesanan</div><div class="stat-value" id="statPesanan">—</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let kantinId   = null;
+let kantinList = [];
+
+(async () => {
+  const user = await requireLogin("pengelola");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-kantin-profil");
+
+  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kd = await kr.json();
+  kantinList = kd.data || [];
+
+  if (!kantinList.length) {
+    document.getElementById("kantinAlert").textContent = "Kantin belum terdaftar. Hubungi admin.";
+    document.getElementById("kantinAlert").className = "alert alert-warning show";
+    return;
+  }
+
+  if (kantinList.length > 1) {
+    const wrap = document.getElementById("kantinSelectorWrap");
+    const sel  = document.getElementById("kantinSelector");
+    wrap.style.display = "flex";
+    kantinList.forEach(k => { sel.innerHTML += `<option value="${k.id}">${k.nama}</option>`; });
+  }
+
+  kantinId = kantinList[0].id;
+  renderKantin(kantinList[0]);
+  loadStats();
+})();
+
+function gantiKantin(id) {
+  kantinId = Number(id);
+  const k = kantinList.find(x => x.id == id);
+  if (k) renderKantin(k);
+  loadStats();
+}
+
+function renderKantin(k) {
+  document.getElementById("fNama").value       = k.nama || "";
+  document.getElementById("fDeskripsi").value  = k.deskripsi || "";
+  document.getElementById("fLokasi").value     = k.lokasi || "";
+  document.getElementById("fFoto").value       = k.foto || "";
+  document.getElementById("heroName").textContent = k.nama || "—";
+  document.getElementById("manualToggle").checked = !!k.is_open;
+  updateStatusBadge(!!k.is_open);
+  previewFoto(k.foto || "");
+}
+
+function previewFoto(val) {
+  const hero  = document.getElementById("kantinHero");
+  const name  = document.getElementById("heroName").textContent;
+  if (val) {
+    hero.innerHTML = `
+      <img src="../${val}" onerror="this.parentElement.innerHTML='<span class=\\'kantin-hero-placeholder\\'>🏪</span><div class=\\'kantin-hero-overlay\\'></div><span class=\\'kantin-hero-name\\' id=\\'heroName\\'>${name}</span>'">
+      <div class="kantin-hero-overlay"></div>
+      <span class="kantin-hero-name" id="heroName">${name}</span>
+    `;
+  } else {
+    hero.innerHTML = `<span class="kantin-hero-placeholder">🏪</span><div class="kantin-hero-overlay"></div><span class="kantin-hero-name" id="heroName">${name}</span>`;
+  }
+}
+
+function updateStatusBadge(buka) {
+  const el = document.getElementById("statusBadge");
+  el.textContent = buka ? "🟢 Sedang Buka" : "🔴 Sedang Tutup";
+  el.style.background = buka ? "var(--success-light)" : "var(--danger-light)";
+  el.style.color = buka ? "var(--success)" : "var(--danger)";
+}
+
+async function toggleStatus(isOpen) {
+  if (!kantinId) return;
+  updateStatusBadge(isOpen);
+  const res  = await fetch(`/api/kantin/index.php?id=${kantinId}`, {
+    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    body: JSON.stringify({ is_open: isOpen ? 1 : 0 })
+  });
+  const data = await res.json();
+  if (data.success) showToast(isOpen ? "🟢 Kantin dibuka." : "🔴 Kantin ditutup.");
+  else showToast(data.message || "Gagal update status.", "error");
+}
+
+async function saveKantin() {
+  if (!kantinId) return;
+  const nama     = document.getElementById("fNama").value.trim();
+  const deskripsi= document.getElementById("fDeskripsi").value.trim();
+  const lokasi   = document.getElementById("fLokasi").value.trim();
+  const foto     = document.getElementById("fFoto").value.trim();
+  const alertEl  = document.getElementById("kantinAlert");
+
+  if (!nama) {
+    alertEl.textContent = "Nama kantin wajib diisi.";
+    alertEl.className = "alert alert-error show";
+    return;
+  }
+  alertEl.className = "alert";
+
+  try {
+    const res  = await fetch(`/api/kantin/index.php?id=${kantinId}`, {
+      method: "PUT", headers: authHeaders(), credentials: "same-origin",
+      body: JSON.stringify({ nama, deskripsi: deskripsi || null, lokasi: lokasi || null, foto: foto || null })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    // Update heroName
+    document.getElementById("heroName").textContent = nama;
+    // Update kantinList lokal
+    const idx = kantinList.findIndex(k => k.id == kantinId);
+    if (idx !== -1) Object.assign(kantinList[idx], { nama, deskripsi, lokasi, foto });
+    alertEl.textContent = "✅ Profil kantin berhasil disimpan.";
+    alertEl.className = "alert alert-success show";
+    showToast("Profil kantin disimpan.");
+  } catch(err) {
+    alertEl.textContent = err.message;
+    alertEl.className = "alert alert-error show";
+  }
+}
+
+async function loadStats() {
+  if (!kantinId) return;
+  try {
+    const res  = await fetch(`/api/menu/index.php?kantin_id=${kantinId}`, { credentials: "same-origin" });
+    const data = await res.json();
+    document.getElementById("statMenu").textContent = (data.data || []).length;
+  } catch {}
+  try {
+    const res  = await fetch(`/api/pesanan/index.php?role=pengelola`, { headers: authHeaders(), credentials: "same-origin" });
+    const data = await res.json();
+    const count = (data.data || []).filter(p => String(p.kantin_id) === String(kantinId)).length;
+    document.getElementById("statPesanan").textContent = count;
+  } catch {}
+}
+</script>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="menu.html"><span class="bn-icon">🍱</span><span class="bn-label">Menu</span></a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span><span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
+</body>
+</html>

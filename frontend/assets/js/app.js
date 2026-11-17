@@ -1,0 +1,203 @@
+/**
+ * Kantin Kampus — shared utilities
+ */
+
+const API_BASE = "/api";
+
+/** Ambil data user dari localStorage */
+function getStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem("kantin_user"));
+  } catch {
+    return null;
+  }
+}
+
+/** Header otomatis dengan user info */
+function authHeaders(extra = {}) {
+  return { "Content-Type": "application/json", ...extra };
+
+}
+
+/** Periksa sesi; jika belum login redirect ke login */
+async function requireLogin(expectedRole = null) {
+  const storedUser = getStoredUser();
+  if (!storedUser) {
+    window.location.href = "../login.html";
+    return null;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/auth/me.php`, {
+      credentials: "same-origin",
+      headers: {}
+    });
+    const data = await res.json();
+    if (!data.success || !data.user) throw new Error("not logged in");
+    if (expectedRole && data.user.role !== expectedRole) {
+      window.location.href = "../login.html";
+      return null;
+    }
+    // Update stored user data (in case profile changed)
+    localStorage.setItem("kantin_user", JSON.stringify(data.user));
+    // Mulai polling notifikasi
+    startNotifPolling(data.user.id);
+    return data.user;
+  } catch {
+    localStorage.removeItem("kantin_user");
+    window.location.href = "../login.html";
+    return null;
+  }
+}
+
+/** Format rupiah */
+function rupiah(n) {
+  return "Rp " + Number(n).toLocaleString("id-ID");
+}
+
+/** Relative time */
+function timeAgo(dateStr) {
+  const diff = (Date.now() - new Date(dateStr)) / 1000;
+  if (diff < 60)   return "baru saja";
+  if (diff < 3600) return Math.floor(diff/60) + " mnt lalu";
+  if (diff < 86400)return Math.floor(diff/3600) + " jam lalu";
+  return Math.floor(diff/86400) + " hari lalu";
+}
+
+/** Badge HTML untuk status pesanan */
+function statusBadge(status) {
+  const label = { pending:"Pending", dikonfirmasi:"Dikonfirmasi",
+                  diproses:"Diproses", siap:"Siap Diambil",
+                  selesai:"Selesai", dibatalkan:"Dibatalkan" };
+  return `<span class="badge badge-${status}">${label[status] || status}</span>`;
+}
+
+/** Logout */
+async function logout() {
+  localStorage.removeItem("kantin_user");
+  await fetch(`${API_BASE}/auth/logout.php`, { credentials: "same-origin" });
+  window.location.href = "../login.html";
+}
+
+/** Sidebar toggle (mobile) */
+function initSidebar() {
+  const sidebar  = document.getElementById("sidebar");
+  const overlay  = document.getElementById("sidebarOverlay");
+  const hamburger= document.getElementById("hamburgerBtn");
+  if (!sidebar) return;
+  hamburger?.addEventListener("click", () => {
+    sidebar.classList.toggle("open");
+    overlay.classList.toggle("show");
+  });
+  overlay?.addEventListener("click", () => {
+    sidebar.classList.remove("open");
+    overlay.classList.remove("show");
+  });
+}
+
+/** Tandai nav item aktif */
+function setActiveNav(id) {
+  document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+  const el = document.getElementById(id);
+  if (el) el.classList.add("active");
+}
+
+/** Tampilkan info user di sidebar */
+function renderUserInfo(user) {
+  const nameEl   = document.getElementById("userName");
+  const roleEl   = document.getElementById("userRole");
+  const avatarEl = document.getElementById("userAvatar");
+  const ddName   = document.getElementById("ddUserName");
+  const ddEmail  = document.getElementById("ddUserEmail");
+  if (nameEl)   nameEl.textContent  = user.nama;
+  if (roleEl)   roleEl.textContent  = user.role;
+  if (avatarEl) avatarEl.textContent = user.nama.charAt(0).toUpperCase();
+  if (ddName)   ddName.textContent  = user.nama;
+  if (ddEmail)  ddEmail.textContent = user.email || user.role;
+}
+
+/** Toast notification */
+function showToast(msg, type="success") {
+  const existing = document.getElementById("toastEl");
+  if (existing) existing.remove();
+  const t = document.createElement("div");
+  t.id = "toastEl";
+  const isMobile = window.innerWidth <= 768;
+  t.style.cssText = `
+    position:fixed;bottom:${isMobile ? "72px" : "24px"};left:50%;transform:translateX(-50%);
+    background:${type==="error"?"#dc3545":"#27734d"};color:#fff;
+    padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;
+    z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,.2);
+    animation:fadeUp .2s ease;white-space:nowrap;
+  `;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+/**
+ * Notifikasi polling — cek unread count tiap 5 detik
+ */
+let _notifPollTimer = null;
+let _lastNotifCount = -1;
+
+function _updateNotifBadge(count) {
+  // Badge sidebar
+  const badge = document.getElementById("notifBadge");
+  if (badge) { badge.textContent = count; badge.style.display = count > 0 ? "" : "none"; }
+  // Badge bottom navbar
+  const bnBadge = document.getElementById("bnNotifBadge");
+  if (bnBadge) { bnBadge.textContent = count > 9 ? "9+" : count; bnBadge.style.display = count > 0 ? "" : "none"; }
+  // Push notif browser jika ada notif baru
+  if (_lastNotifCount >= 0 && count > _lastNotifCount) {
+    requestBrowserNotif(`${count - _lastNotifCount} notifikasi baru`, "Buka Kantin Kampus untuk melihatnya.");
+  }
+  _lastNotifCount = count;
+  // Update judul tab
+  const base = document.title.replace(/^\(\d+\)\s/, "");
+  document.title = count > 0 ? `(${count}) ${base}` : base;
+}
+
+async function _fetchNotif() {
+  try {
+    const res  = await fetch("/api/notifikasi/index.php", { credentials: "same-origin" });
+    const data = await res.json();
+    _updateNotifBadge(data.unread || 0);
+  } catch {}
+}
+
+function startNotifPolling(userId) {
+  if (_notifPollTimer) return;
+  _fetchNotif();
+  _notifPollTimer = setInterval(_fetchNotif, 5000);
+}
+
+/** Poll sekarang juga — panggil setelah event penting (bayar, terima pesanan, dll) */
+function pollNotifNow() {
+  _fetchNotif();
+}
+
+/** Minta izin & kirim push notifikasi browser */
+function requestBrowserNotif(title, body) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "granted") {
+    new Notification(title, { body, icon: "/favicon.ico" });
+  } else if (Notification.permission !== "denied") {
+    Notification.requestPermission().then(perm => {
+      if (perm === "granted") new Notification(title, { body, icon: "/favicon.ico" });
+    });
+  }
+}
+
+/**
+ * Polling status pesanan real-time (halaman riwayat)
+ * Callback dipanggil dengan data terbaru setiap interval
+ */
+let _pesananPollTimer = null;
+function startPesananPolling(fetchFn, intervalMs = 15000) {
+  if (_pesananPollTimer) clearInterval(_pesananPollTimer);
+  _pesananPollTimer = setInterval(fetchFn, intervalMs);
+}
+function stopPesananPolling() {
+  if (_pesananPollTimer) { clearInterval(_pesananPollTimer); _pesananPollTimer = null; }
+}

@@ -1,0 +1,104 @@
+import 'dotenv/config';
+import express from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import db from './config/database.js';
+import { authenticate, allowRoles } from './middleware/auth.js';
+import authRoutes from './api/auth.js';
+import menuRoutes from './api/menu.js';
+import pesananRoutes from './api/pesanan.js';
+import kantinRoutes from './api/kantin.js';
+import dashboardRoutes from './api/dashboard.js';
+import notifikasiRoutes from './api/notifikasi.js';
+import usersRoutes from './api/users.js';
+import paymentRoutes from './api/payment.js';
+import jamRoutes from './api/jam.js';
+import ulasanRoutes from './api/ulasan.js';
+import exportRoutes from './api/export.js';
+import favoritRoutes from './api/favorit.js';
+
+if (process.env.NODE_ENV === 'production') {
+  const missing = ['DATABASE_URL','JWT_SECRET','MIDTRANS_SERVER_KEY','MIDTRANS_CLIENT_KEY']
+    .filter(key => !String(process.env[key] || '').trim());
+  if (missing.length) throw new Error(`Environment production belum lengkap: ${missing.join(', ')}`);
+  if (String(process.env.JWT_SECRET).length < 32) throw new Error('JWT_SECRET harus minimal 32 karakter.');
+  if (String(process.env.DB_SSL || 'true').toLowerCase() !== 'true') throw new Error('DB_SSL=true wajib untuk Supabase production.');
+}
+
+const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use((req,res,next) => {
+  req.cookies = Object.fromEntries((req.headers.cookie || '').split(';').filter(Boolean).map(part => {
+    const index = part.indexOf('=');
+    return [part.slice(0,index).trim(), decodeURIComponent(part.slice(index+1).trim())];
+  }));
+  next();
+});
+if (process.env.NODE_ENV !== 'production') {
+  const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'http://localhost:3000,http://127.0.0.1:3000')
+    .split(',').map(x=>x.trim()).filter(Boolean);
+  app.use(cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) return callback(null,true);
+      return callback(new Error('Origin tidak diizinkan oleh CORS.'));
+    },
+    credentials:true,
+    methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+    allowedHeaders:['Content-Type','Authorization']
+  }));
+}
+app.use((req, res, next) => {
+  // Bypass JSON/urlencoded parsing for multipart upload endpoints
+  // so the raw buffer is available via req.on('data')
+  if (req.headers['content-type']?.includes('multipart/form-data')) return next();
+  next();
+});
+app.use(express.json({limit:'150kb'}));
+app.use(express.urlencoded({extended:true,limit:'150kb'}));
+
+app.get('/api', (req,res)=>res.json({success:true,service:'Kantin Kampus API',database:'supabase-postgresql'}));
+app.get('/api/health', async (req,res,next)=>{
+  try { await db.ping(); res.json({success:true,status:'ok',database:'connected'}); }
+  catch(e){ next(e); }
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/payment', paymentRoutes);
+app.use('/api/menu', menuRoutes);
+app.use('/api/kantin', kantinRoutes);
+app.use('/api/jam', jamRoutes);
+app.use('/api/ulasan', ulasanRoutes);
+app.use('/api/pesanan', authenticate, pesananRoutes);
+app.use('/api/users', authenticate, usersRoutes);
+app.use('/api/notifikasi', authenticate, notifikasiRoutes);
+app.use('/api/dashboard', authenticate, dashboardRoutes);
+app.use('/api/export', authenticate, exportRoutes);
+app.use('/api/favorit', authenticate, favoritRoutes);
+
+// Preserve legacy .php endpoint paths used by existing HTML pages.
+app.use('/backend/api/auth', authRoutes);
+app.use('/backend/api/menu', menuRoutes);
+app.use('/backend/api/pesanan', authenticate, pesananRoutes);
+app.use('/backend/api/kantin', kantinRoutes);
+app.use('/backend/api/dashboard', authenticate, dashboardRoutes);
+app.use('/backend/api/notifikasi', authenticate, notifikasiRoutes);
+app.use('/backend/api/users', authenticate, usersRoutes);
+app.use('/backend/api/payment', paymentRoutes);
+
+if (process.env.NODE_ENV !== 'production') {
+  const frontendPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../frontend');
+  app.use(express.static(frontendPath, {index:false}));
+  app.get('/', (req,res)=>res.sendFile(path.join(frontendPath,'login.html')));
+}
+app.use((req,res)=>res.status(404).json({success:false,message:'Endpoint tidak ditemukan.'}));
+app.use((err,req,res,next)=>{
+  console.error('API error:',err.message);
+  res.status(500).json({success:false,message:process.env.NODE_ENV==='production'?'Terjadi kesalahan server.':err.message});
+});
+if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
+  const port = Number(process.env.PORT || 3000);
+  app.listen(port,'0.0.0.0',()=>console.log(`Kantin Kampus aktif pada http://localhost:${port}`));
+}
+export default app;

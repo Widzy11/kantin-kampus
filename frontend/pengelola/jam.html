@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jam Operasional | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .jam-row {
+      display: grid;
+      grid-template-columns: 100px 1fr 1fr 80px;
+      gap: 12px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .jam-row:last-child { border-bottom: none; }
+    .jam-day { font-size: 13px; font-weight: 700; }
+    .jam-row input[type="time"] {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      width: 100%;
+    }
+    .jam-row input[type="time"]:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+    .toggle-switch {
+      position: relative;
+      width: 44px; height: 24px;
+    }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--border); border-radius: 24px;
+      cursor: pointer; transition: .2s;
+    }
+    .toggle-slider:before {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 3px; top: 3px;
+      background: #fff; border-radius: 50%;
+      transition: .2s;
+    }
+    input:checked + .toggle-slider { background: var(--primary); }
+    input:checked + .toggle-slider:before { transform: translateX(20px); }
+    .status-buka {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 700;
+    }
+    @media (max-width: 480px) {
+      .jam-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .jam-day { grid-column: 1/-1; }
+    }
+  </style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Kelola Kantin</div>
+      <a class="nav-item" id="nav-dashboard"    href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan"      href="pesanan.html"><span class="icon">📦</span> Pesanan Masuk</a>
+      <a class="nav-item" id="nav-menu"         href="menu.html"><span class="icon">🍱</span> Kelola Menu</a>
+      <a class="nav-item" id="nav-kantin-profil" href="kantin-profil.html"><span class="icon">🏪</span> Profil Kantin</a>
+      <a class="nav-item" id="nav-jam"          href="jam.html"><span class="icon">🕐</span> Jam Operasional</a>
+      <a class="nav-item" id="nav-notif"        href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil"       href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Jam Operasional</span>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="saveJadwal()">💾 Simpan</button>
+      </div>
+    </header>
+
+    <div class="page-body" style="max-width:680px">
+      <!-- Pilih kantin jika pengelola punya lebih dari 1 -->
+      <div id="kantinSelectorWrap" style="display:none;margin-bottom:16px">
+        <div class="card" style="padding:14px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:13px;font-weight:700">🏪 Pilih Kantin:</span>
+            <select class="form-control" id="kantinSelector" style="max-width:220px" onchange="gantiKantinJam(this.value)">
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status sekarang -->
+      <div class="card" style="margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div>
+          <div style="font-size:15px;font-weight:800">Status Kantin Sekarang</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px" id="waktuSekarang">—</div>
+        </div>
+        <div id="statusBuka" class="status-buka" style="background:var(--bg)">— Memuat...</div>
+      </div>
+
+      <!-- Toggle buka/tutup manual -->
+      <div class="card" style="margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-size:14px;font-weight:700">Buka / Tutup Manual</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Override jadwal otomatis</div>
+          </div>
+          <label class="toggle-switch">
+            <input type="checkbox" id="manualToggle" onchange="toggleManual(this.checked)">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Jadwal per hari -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Jadwal Mingguan</span>
+        </div>
+        <div style="display:grid;grid-template-columns:100px 1fr 1fr 80px;gap:12px;padding-bottom:8px;border-bottom:1px solid var(--border)">
+          <span style="font-size:11px;font-weight:700;color:var(--text-muted)">HARI</span>
+          <span style="font-size:11px;font-weight:700;color:var(--text-muted)">JAM BUKA</span>
+          <span style="font-size:11px;font-weight:700;color:var(--text-muted)">JAM TUTUP</span>
+          <span style="font-size:11px;font-weight:700;color:var(--text-muted)">AKTIF</span>
+        </div>
+        <div id="jadwalList">
+          <div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat...</div>
+        </div>
+      </div>
+
+      <div class="alert" id="jamAlert" style="margin-top:16px"></div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+let kantinId = null;
+let jadwal   = [];
+
+(async () => {
+  const user = await requireLogin("pengelola");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-jam");
+
+  // Waktu sekarang
+  updateWaktu();
+  setInterval(updateWaktu, 1000);
+
+  // Ambil semua kantin milik pengelola
+  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kd = await kr.json();
+  const kantinList = kd.data || [];
+  if (!kantinList.length) {
+    document.getElementById("jadwalList").innerHTML =
+      `<p style="color:var(--text-muted);padding:20px">Kantin belum terdaftar.</p>`;
+    return;
+  }
+  kantinId = kantinList[0].id;
+
+  // Jika lebih dari 1 kantin, tampilkan selector
+  if (kantinList.length > 1) {
+    const wrap = document.getElementById("kantinSelectorWrap");
+    const sel  = document.getElementById("kantinSelector");
+    wrap.style.display = "block";
+    kantinList.forEach(k => {
+      sel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+    });
+  }
+
+  // Set toggle manual sesuai is_open kantin pertama
+  document.getElementById("manualToggle").checked = !!kantinList[0].is_open;
+  updateStatusBuka(!!kantinList[0].is_open);
+
+  await loadJadwal();
+})();
+
+function gantiKantinJam(id) {
+  kantinId = Number(id);
+  // Update toggle sesuai kantin yang dipilih
+  const kr2 = fetch("/api/kantin/index.php", { credentials: "same-origin" })
+    .then(r => r.json())
+    .then(kd => {
+      const k = (kd.data || []).find(x => x.id == id);
+      if (k) {
+        document.getElementById("manualToggle").checked = !!k.is_open;
+        updateStatusBuka(!!k.is_open);
+      }
+    }).catch(() => {});
+  loadJadwal();
+}
+
+function updateWaktu() {
+  const now  = new Date();
+  const hari = HARI[now.getDay()];
+  const jam  = now.toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+  const tgl  = now.toLocaleDateString("id-ID", {day:"numeric", month:"long", year:"numeric"});
+  document.getElementById("waktuSekarang").textContent = `${hari}, ${tgl} · ${jam}`;
+}
+
+function updateStatusBuka(buka) {
+  const el = document.getElementById("statusBuka");
+  el.textContent = buka ? "🟢 Sedang Buka" : "🔴 Sedang Tutup";
+  el.style.background = buka ? "var(--success-light)" : "var(--danger-light)";
+  el.style.color = buka ? "var(--success)" : "var(--danger)";
+}
+
+async function toggleManual(isOpen) {
+  if (!kantinId) return;
+  updateStatusBuka(isOpen);
+  await fetch(`/api/kantin/index.php?id=${kantinId}`, {
+    method: "PUT", headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ is_open: isOpen ? 1 : 0 })
+  });
+  showToast(isOpen ? "Kantin dibuka." : "Kantin ditutup.");
+}
+
+async function loadJadwal() {
+  const res  = await fetch(`/api/jam/index.php?kantin_id=${kantinId}`);
+  const data = await res.json();
+
+  // Jika belum ada jadwal, buat default
+  if (!data.data?.length) {
+    jadwal = HARI.map((_, i) => ({
+      hari: i, jam_buka: '07:00', jam_tutup: '17:00', is_active: i !== 0 ? 1 : 0
+    }));
+  } else {
+    jadwal = data.data.map(d => ({
+      ...d,
+      jam_buka: d.jam_buka?.slice(0,5) || '07:00',
+      jam_tutup: d.jam_tutup?.slice(0,5) || '17:00'
+    }));
+    // Pastikan 7 hari ada
+    for (let i = 0; i < 7; i++) {
+      if (!jadwal.find(j => Number(j.hari) === i)) {
+        jadwal.push({ hari: i, jam_buka: '07:00', jam_tutup: '17:00', is_active: i !== 0 ? 1 : 0 });
+      }
+    }
+    jadwal.sort((a, b) => a.hari - b.hari);
+  }
+
+  renderJadwal();
+}
+
+function renderJadwal() {
+  document.getElementById("jadwalList").innerHTML = jadwal.map((j, idx) => `
+    <div class="jam-row">
+      <span class="jam-day">${HARI[j.hari]}</span>
+      <input type="time" id="buka_${j.hari}" value="${j.jam_buka}" ${j.is_active ? '' : 'disabled'}>
+      <input type="time" id="tutup_${j.hari}" value="${j.jam_tutup}" ${j.is_active ? '' : 'disabled'}>
+      <label class="toggle-switch">
+        <input type="checkbox" id="aktif_${j.hari}" ${j.is_active ? 'checked' : ''}
+          onchange="toggleHari(${j.hari}, this.checked)">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  `).join("");
+}
+
+function toggleHari(hari, aktif) {
+  const buka  = document.getElementById(`buka_${hari}`);
+  const tutup = document.getElementById(`tutup_${hari}`);
+  if (buka)  buka.disabled  = !aktif;
+  if (tutup) tutup.disabled = !aktif;
+}
+
+async function saveJadwal() {
+  if (!kantinId) return;
+  const alertEl = document.getElementById("jamAlert");
+  alertEl.className = "alert";
+
+  const updated = jadwal.map(j => ({
+    hari: j.hari,
+    jam_buka:  document.getElementById(`buka_${j.hari}`)?.value  || '07:00',
+    jam_tutup: document.getElementById(`tutup_${j.hari}`)?.value || '17:00',
+    is_active: document.getElementById(`aktif_${j.hari}`)?.checked ? 1 : 0
+  }));
+
+  try {
+    const res  = await fetch("/api/jam/index.php", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ kantin_id: kantinId, jadwal: updated })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast("Jadwal berhasil disimpan.");
+    alertEl.textContent = "✅ Jadwal berhasil disimpan.";
+    alertEl.className = "alert alert-success show";
+    jadwal = updated;
+    // Refresh status buka
+    await loadJadwal();
+  } catch(err) {
+    alertEl.textContent = err.message;
+    alertEl.className = "alert alert-error show";
+  }
+}
+</script>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="menu.html"><span class="bn-icon">🍱</span><span class="bn-label">Menu</span></a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span><span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
+</body>
+</html>

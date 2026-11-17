@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Semua Pesanan | Admin Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin Panel</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan" href="pesanan.html"><span class="icon">📦</span> Semua Pesanan</a>
+      <a class="nav-item" id="nav-users" href="users.html"><span class="icon">👥</span> Kelola Pengguna</a>
+      <a class="nav-item" id="nav-kantin" href="kantin.html"><span class="icon">🏪</span> Kelola Kantin</a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Semua Pesanan</span>
+      <div class="topbar-actions">
+        <button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇ CSV</button>
+        <button class="btn btn-outline btn-sm" onclick="loadPesanan()">🔄 Refresh</button>
+      </div>
+    </header>
+    <div class="page-body">
+
+      <!-- Filter status -->
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px" id="filterBar">
+        <button class="btn btn-primary btn-sm" onclick="filterStatus(this,'')">Semua</button>
+        <button class="btn btn-outline btn-sm" onclick="filterStatus(this,'pending')">Pending</button>
+        <button class="btn btn-outline btn-sm" onclick="filterStatus(this,'dikonfirmasi')">Dikonfirmasi</button>
+        <button class="btn btn-outline btn-sm" onclick="filterStatus(this,'diproses')">Diproses</button>
+        <button class="btn btn-outline btn-sm" onclick="filterStatus(this,'siap')">Siap</button>
+        <button class="btn btn-outline btn-sm" onclick="filterStatus(this,'selesai')">Selesai</button>
+        <button class="btn btn-outline btn-sm" onclick="filterStatus(this,'dibatalkan')">Dibatalkan</button>
+      </div>
+
+      <!-- Filter kantin + tanggal -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
+        <select class="form-control" id="kantinFilter" style="max-width:200px" onchange="applyFilters()">
+          <option value="">Semua Kantin</option>
+        </select>
+        <input class="form-control" type="date" id="dateFrom" style="max-width:160px" onchange="applyFilters()" title="Dari tanggal">
+        <input class="form-control" type="date" id="dateTo" style="max-width:160px" onchange="applyFilters()" title="Sampai tanggal">
+        <button class="btn btn-outline btn-sm" onclick="clearDateFilter()">✕ Reset</button>
+        <span style="font-size:12px;color:var(--text-muted)" id="resultCount"></span>
+      </div>
+
+      <!-- Tabel -->
+      <div class="card">
+        <div class="table-wrap mobile-hidden">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Pembeli</th>
+                <th>Kantin</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Pembayaran</th>
+                <th>Waktu</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pesananTable">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text-muted)">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Mobile card stack -->
+        <div class="mobile-card-list" id="pesananCards">
+          <div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <span class="modal-title">Detail Pesanan</span>
+      <button class="modal-close" onclick="closeDetail()">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer" id="detailFooter"></div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item active" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="users.html"><span class="bn-icon">👥</span><span class="bn-label">Users</span></a>
+  <a class="bottom-nav-item" href="kantin.html"><span class="bn-icon">🏪</span><span class="bn-label">Kantin</span></a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let allPesanan = [];
+let currentStatus = "";
+
+(async () => {
+  const user = await requireLogin("admin");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-pesanan");
+  await loadPesanan();
+})();
+
+async function loadPesanan() {
+  const res  = await fetch("/api/pesanan/index.php", { credentials: "same-origin" });
+  const data = await res.json();
+  allPesanan = data.data || [];
+  populateKantinFilter();
+  applyFilters();
+}
+
+function populateKantinFilter() {
+  const sel = document.getElementById("kantinFilter");
+  const current = sel.value;
+  const kantinSet = [...new Set(allPesanan.map(p => p.nama_kantin).filter(Boolean))].sort();
+  sel.innerHTML = `<option value="">Semua Kantin</option>` +
+    kantinSet.map(k => `<option value="${k}" ${k === current ? "selected" : ""}>${k}</option>`).join("");
+}
+
+function filterStatus(btn, status) {
+  currentStatus = status;
+  document.querySelectorAll("#filterBar button").forEach(b =>
+    b.className = b === btn ? "btn btn-primary btn-sm" : "btn btn-outline btn-sm"
+  );
+  applyFilters();
+}
+
+function applyFilters() {
+  const kantinVal = document.getElementById("kantinFilter").value;
+  const dateFrom  = document.getElementById("dateFrom").value;
+  const dateTo    = document.getElementById("dateTo").value;
+
+  let list = allPesanan;
+  if (currentStatus)  list = list.filter(p => p.status === currentStatus);
+  if (kantinVal)      list = list.filter(p => p.nama_kantin === kantinVal);
+  if (dateFrom)       list = list.filter(p => p.created_at && p.created_at.slice(0,10) >= dateFrom);
+  if (dateTo)         list = list.filter(p => p.created_at && p.created_at.slice(0,10) <= dateTo);
+
+  document.getElementById("resultCount").textContent = `${list.length} pesanan`;
+  renderTable(list);
+}
+
+function clearDateFilter() {
+  document.getElementById("dateFrom").value = "";
+  document.getElementById("dateTo").value   = "";
+  applyFilters();
+}
+
+function renderTable(list) {
+  const tbody = document.getElementById("pesananTable");
+  const cards = document.getElementById("pesananCards");
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">Tidak ada pesanan.</td></tr>`;
+    cards.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted)">Tidak ada pesanan.</div>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(p => `
+    <tr>
+      <td><strong>${p.kode_pesanan}</strong></td>
+      <td>${p.nama_pembeli || ''}</td>
+      <td>${p.nama_kantin || ''}</td>
+      <td>${rupiah(p.total_harga)}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${p.metode_pembayaran || '—'}</td>
+      <td style="color:var(--text-muted);font-size:12px">${timeAgo(p.created_at)}</td>
+      <td><button class="btn btn-outline btn-sm" onclick="showDetail(${p.id})">Detail</button></td>
+    </tr>
+  `).join("");
+
+  cards.innerHTML = list.map(p => `
+    <div class="oc">
+      <div class="oc-top"><span class="oc-code">${p.kode_pesanan}</span>${statusBadge(p.status)}</div>
+      <div class="oc-row"><span class="oc-label">Pembeli</span><span class="oc-val">${p.nama_pembeli || ''}</span></div>
+      <div class="oc-row"><span class="oc-label">Kantin</span><span class="oc-val">${p.nama_kantin || ''}</span></div>
+      <div class="oc-row"><span class="oc-label">Total</span><span class="oc-val">${rupiah(p.total_harga)}</span></div>
+      <div class="oc-row"><span class="oc-label">Pembayaran</span><span class="oc-val">${p.metode_pembayaran || '—'}</span></div>
+      <div class="oc-row"><span class="oc-label">Waktu</span><span class="oc-val">${timeAgo(p.created_at)}</span></div>
+      <div class="oc-actions">
+        <button class="btn btn-outline btn-sm" onclick="showDetail(${p.id})">Detail</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+const nextStatus = { pending:"dikonfirmasi", dikonfirmasi:"diproses", diproses:"siap", siap:"selesai" };
+const nextLabel  = { pending:"Konfirmasi", dikonfirmasi:"Proses", diproses:"Siap Diambil", siap:"Selesai" };
+
+function closeDetail() {
+  document.getElementById("detailModal").classList.remove("show");
+}
+
+async function showDetail(id) {
+  document.getElementById("detailModal").classList.add("show");
+  document.getElementById("detailBody").innerHTML = "<p style='text-align:center;padding:20px'>Memuat...</p>";
+  document.getElementById("detailFooter").innerHTML = "";
+
+  const res  = await fetch(`/api/pesanan/index.php?id=${id}`, { credentials: "same-origin" });
+  const data = await res.json();
+  if (!data.success) {
+    document.getElementById("detailBody").innerHTML = "<p style='color:var(--danger);padding:16px'>Gagal memuat detail.</p>";
+    return;
+  }
+  const p = data.data;
+
+  document.getElementById("detailBody").innerHTML = `
+    <div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">
+        <strong style="font-size:15px">${p.kode_pesanan}</strong>
+        ${statusBadge(p.status)}
+      </div>
+      <div style="font-size:12px;color:var(--text-muted)">
+        👤 ${p.nama_pembeli} &nbsp;·&nbsp; 🏪 ${p.nama_kantin} &nbsp;·&nbsp;
+        ${new Date(p.created_at).toLocaleString("id-ID")}
+      </div>
+      ${p.catatan ? `<div style="font-size:12px;margin-top:6px;color:var(--text-muted)">📝 ${p.catatan}</div>` : ""}
+      ${p.metode_pembayaran ? `<div style="font-size:12px;margin-top:4px;color:var(--text-muted)">💳 ${p.metode_pembayaran}</div>` : ""}
+    </div>
+    <div style="border-top:1px solid var(--border);padding-top:12px">
+      ${(p.items || []).map(i => `
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--border)">
+          <span>${i.nama_menu} × ${i.jumlah}</span>
+          <span>${rupiah(i.subtotal)}</span>
+        </div>
+      `).join("")}
+      <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:700;margin-top:12px">
+        <span>Total</span><span>${rupiah(p.total_harga)}</span>
+      </div>
+    </div>
+  `;
+
+  const footer = document.getElementById("detailFooter");
+  footer.innerHTML = `<button class="btn btn-outline" onclick="closeDetail()">Tutup</button>`;
+  if (nextStatus[p.status]) {
+    footer.innerHTML += `<button class="btn btn-primary" onclick="updateStatus(${p.id},'${nextStatus[p.status]}')">${nextLabel[p.status]}</button>`;
+  }
+  if (p.status === "pending" || p.status === "dikonfirmasi") {
+    footer.innerHTML += `<button class="btn btn-danger" onclick="updateStatus(${p.id},'dibatalkan')">Batalkan</button>`;
+  }
+}
+
+async function updateStatus(id, status) {
+  const res  = await fetch(`/api/pesanan/index.php?id=${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ status })
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast("Status diperbarui.");
+    closeDetail();
+    await loadPesanan();
+  } else {
+    showToast(data.message || "Gagal.", "error");
+  }
+}
+
+function exportCSV() {
+  const kantinVal = document.getElementById("kantinFilter").value;
+  const dateFrom  = document.getElementById("dateFrom").value;
+  const dateTo    = document.getElementById("dateTo").value;
+
+  let list = allPesanan;
+  if (currentStatus)  list = list.filter(p => p.status === currentStatus);
+  if (kantinVal)      list = list.filter(p => p.nama_kantin === kantinVal);
+  if (dateFrom)       list = list.filter(p => p.created_at && p.created_at.slice(0,10) >= dateFrom);
+  if (dateTo)         list = list.filter(p => p.created_at && p.created_at.slice(0,10) <= dateTo);
+
+  if (!list.length) { showToast("Tidak ada data untuk diekspor.", "error"); return; }
+
+  const header = ["Kode", "Pembeli", "Kantin", "Total", "Status", "Pembayaran", "Waktu"];
+  const rows = list.map(p => [
+    p.kode_pesanan,
+    `"${(p.nama_pembeli || "").replace(/"/g,'""')}"`,
+    `"${(p.nama_kantin || "").replace(/"/g,'""')}"`,
+    p.total_harga,
+    p.status,
+    p.metode_pembayaran || "",
+    new Date(p.created_at).toLocaleString("id-ID")
+  ]);
+
+  const csv = [header, ...rows].map(r => r.join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement("a");
+  a.href     = url;
+  a.download = `pesanan-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>

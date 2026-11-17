@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Saya | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Menu Utama</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-menu"      href="menu.html"><span class="icon">🍱</span> Pesan Makanan</a>
+      <a class="nav-item" id="nav-riwayat"   href="riwayat.html"><span class="icon">📋</span> Riwayat Pesanan</a>
+      <a class="nav-item" id="nav-notif"     href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil"    href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Profil Saya</span>
+    </header>
+
+    <div class="page-body" style="max-width:560px">
+      <!-- Avatar card -->
+      <div class="card" style="text-align:center;padding:36px;margin-bottom:22px">
+        <div style="width:72px;height:72px;background:var(--primary-light);color:var(--primary);border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:800;margin:0 auto 14px" id="bigAvatar">A</div>
+        <div style="font-size:20px;font-weight:800" id="profileName">—</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:4px" id="profileEmail">—</div>
+        <div style="margin-top:10px" id="profileBadge"></div>
+      </div>
+
+      <!-- Edit form -->
+      <div class="card">
+        <div class="card-header"><span class="card-title">Ubah Informasi Akun</span></div>
+        <div class="form-group">
+          <label class="form-label">Nama Lengkap</label>
+          <input class="form-control" id="fNama" placeholder="Nama lengkap">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input class="form-control" id="fEmail" type="email" placeholder="email@contoh.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label">NIM</label>
+          <input class="form-control" id="fNim" placeholder="Nomor Induk Mahasiswa">
+        </div>
+        <div class="alert" id="profileAlert"></div>
+        <button class="btn btn-primary" onclick="saveProfile()">Simpan Perubahan</button>
+      </div>
+
+      <!-- Ganti password -->
+      <div class="card" style="margin-top:22px">
+        <div class="card-header"><span class="card-title">Ganti Password</span></div>
+
+        <!-- Step 1: Minta OTP -->
+        <div id="otpStep1">
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px">
+            Untuk keamanan, kami akan mengirim kode verifikasi ke email kamu sebelum mengganti password.
+          </p>
+          <div class="alert" id="otpRequestAlert"></div>
+          <button class="btn btn-outline" id="sendOtpBtn" onclick="kirimOtp()">📧 Kirim Kode Verifikasi ke Email</button>
+        </div>
+
+        <!-- Step 2: Masukkan OTP + password baru -->
+        <div id="otpStep2" style="display:none">
+          <div class="alert alert-success show" id="otpSentInfo" style="margin-bottom:16px"></div>
+          <div class="form-group">
+            <label class="form-label">Kode Verifikasi (6 digit)</label>
+            <div style="display:flex;gap:8px;align-items:center">
+              <input class="form-control" id="otpInput" type="text" maxlength="6"
+                placeholder="Masukkan kode dari email" style="letter-spacing:4px;font-size:16px;font-weight:700;max-width:200px">
+              <button class="btn btn-outline btn-sm" onclick="kirimOtp(true)" id="resendOtpBtn">Kirim ulang</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password Baru</label>
+            <input class="form-control" id="fNewPass" type="password" placeholder="Min. 8 karakter">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Konfirmasi Password Baru</label>
+            <input class="form-control" id="fConfirmPass" type="password" placeholder="Ulangi password baru">
+          </div>
+          <div class="alert" id="passAlert"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="savePassword()">🔒 Perbarui Password</button>
+            <button class="btn btn-outline btn-sm" onclick="resetOtpStep()">← Kembali</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logout -->
+      <div class="card" style="margin-top:22px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div>
+            <div style="font-size:14px;font-weight:700">Keluar dari Akun</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Sesi akan dihapus dari perangkat ini</div>
+          </div>
+          <button class="btn btn-danger" onclick="logout()">🚪 Logout</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let currentUser = null;
+
+(async () => {
+  currentUser = await requireLogin("pembeli");
+  if (!currentUser) return;
+  renderUserInfo(currentUser);
+  initSidebar();
+  setActiveNav("nav-profil");
+
+  // Isi form dengan data sesi
+  document.getElementById("bigAvatar").textContent  = currentUser.nama.charAt(0).toUpperCase();
+  document.getElementById("profileName").textContent = currentUser.nama;
+  document.getElementById("profileEmail").textContent= currentUser.email;
+  document.getElementById("profileBadge").innerHTML  =
+    `<span class="badge badge-${currentUser.role}">${currentUser.role}</span>
+     ${currentUser.buyer_type ? `<span class="badge badge-pembeli" style="margin-left:6px">${currentUser.buyer_type}</span>` : ""}`;
+
+  document.getElementById("fNama").value  = currentUser.nama;
+  document.getElementById("fEmail").value = currentUser.email;
+
+  // Muat data lengkap dari server untuk NIM
+  try {
+    const res  = await fetch("/api/auth/me.php", { credentials:"same-origin" });
+    const data = await res.json();
+    if (data.success && data.user.nim) document.getElementById("fNim").value = data.user.nim || "";
+  } catch {}
+})();
+
+async function saveProfile() {
+  const nama  = document.getElementById("fNama").value.trim();
+  const email = document.getElementById("fEmail").value.trim();
+  const nim   = document.getElementById("fNim").value.trim();
+  const alertEl = document.getElementById("profileAlert");
+
+  if (!nama || !email) {
+    alertEl.textContent = "Nama dan email wajib diisi.";
+    alertEl.className   = "alert alert-error show";
+    return;
+  }
+  alertEl.className = "alert";
+
+  try {
+    const res  = await fetch(`/api/users/profile.php`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ nama, email, nim })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    alertEl.textContent = "Profil berhasil diperbarui.";
+    alertEl.className   = "alert alert-success show";
+    document.getElementById("profileName").textContent  = nama;
+    document.getElementById("bigAvatar").textContent    = nama.charAt(0).toUpperCase();
+    // Update localStorage
+    const stored = JSON.parse(localStorage.getItem("kantin_user") || "{}");
+    localStorage.setItem("kantin_user", JSON.stringify({...stored, nama, email}));
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className   = "alert alert-error show";
+  }
+}
+
+async function savePassword() {
+  const newPass = document.getElementById("fNewPass").value;
+  const confirm = document.getElementById("fConfirmPass").value;
+  const otp     = document.getElementById("otpInput").value.trim();
+  const alertEl = document.getElementById("passAlert");
+
+  if (!otp) { alertEl.textContent = "Masukkan kode verifikasi dari email."; alertEl.className = "alert alert-error show"; return; }
+  if (newPass.length < 8) { alertEl.textContent = "Password minimal 8 karakter."; alertEl.className = "alert alert-error show"; return; }
+  if (newPass !== confirm) { alertEl.textContent = "Konfirmasi password tidak cocok."; alertEl.className = "alert alert-error show"; return; }
+  alertEl.className = "alert";
+
+  try {
+    const res  = await fetch("/api/users/profile.php", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, credentials: "same-origin",
+      body: JSON.stringify({ password: newPass, otp })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    alertEl.textContent = "✅ Password berhasil diperbarui.";
+    alertEl.className   = "alert alert-success show";
+    document.getElementById("fNewPass").value    = "";
+    document.getElementById("fConfirmPass").value = "";
+    document.getElementById("otpInput").value    = "";
+    // Kembali ke step 1
+    setTimeout(resetOtpStep, 2000);
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className   = "alert alert-error show";
+  }
+}
+
+async function kirimOtp(resend = false) {
+  const btn     = document.getElementById("sendOtpBtn");
+  const alertEl = document.getElementById("otpRequestAlert");
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner" style="border-color:rgba(0,0,0,.2);border-top-color:var(--primary)"></span> Mengirim...'; }
+  alertEl.className = "alert";
+  try {
+    const res  = await fetch("/api/auth/request-otp.php", { method: "POST", headers: authHeaders(), credentials: "same-origin" });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    // Tampilkan step 2
+    document.getElementById("otpStep1").style.display = "none";
+    document.getElementById("otpStep2").style.display = "";
+    document.getElementById("otpSentInfo").textContent = `✅ Kode dikirim ke ${data.masked_email}. Berlaku 10 menit.`;
+    if (resend) showToast("Kode baru dikirim ke email kamu.");
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className   = "alert alert-error show";
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '📧 Kirim Kode Verifikasi ke Email'; }
+  }
+}
+
+function resetOtpStep() {
+  document.getElementById("otpStep1").style.display = "";
+  document.getElementById("otpStep2").style.display = "none";
+  document.getElementById("otpInput").value = "";
+  document.getElementById("fNewPass").value = "";
+  document.getElementById("fConfirmPass").value = "";
+  document.getElementById("passAlert").className = "alert";
+  document.getElementById("otpRequestAlert").className = "alert";
+}
+</script>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html">
+    <span class="bn-icon">🏠</span>
+    <span class="bn-label">Beranda</span>
+  </a>
+  <a class="bottom-nav-item" href="menu.html">
+    <span class="bn-icon">🍱</span>
+    <span class="bn-label">Pesan</span>
+  </a>
+  <a class="bottom-nav-item" href="riwayat.html">
+    <span class="bn-icon">📋</span>
+    <span class="bn-label">Pesanan</span>
+  </a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span>
+    <span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item active" href="profil.html">
+    <span class="bn-icon">👤</span>
+    <span class="bn-label">Profil</span>
+  </a>
+</nav>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin Panel</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan" href="pesanan.html"><span class="icon">📦</span> Semua Pesanan</a>
+      <a class="nav-item" id="nav-users" href="users.html"><span class="icon">👥</span> Kelola Pengguna</a>
+      <a class="nav-item" id="nav-kantin" href="kantin.html"><span class="icon">🏪</span> Kelola Kantin</a>
+      <a class="nav-item" id="nav-profil" href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Dashboard Admin</span>
+    </header>
+    <div class="page-body">
+      <div style="margin-bottom:24px">
+        <h2 style="font-size:22px;font-weight:800;letter-spacing:-.5px">Panel Admin 🛡️</h2>
+        <p style="color:var(--text-muted);font-size:13px;margin-top:4px">Pantau semua aktivitas Kantin Kampus.</p>
+      </div>
+
+      <!-- Stats grid baris 1 -->
+      <div class="stats-grid">
+        <div class="stat-card green"><div class="stat-icon">👥</div><div class="stat-label">Total Pengguna</div><div class="stat-value" id="statUsers">—</div></div>
+        <div class="stat-card blue"><div class="stat-icon">🏪</div><div class="stat-label">Total Kantin</div><div class="stat-value" id="statKantin">—</div></div>
+        <div class="stat-card orange"><div class="stat-icon">🍱</div><div class="stat-label">Total Menu</div><div class="stat-value" id="statMenu">—</div></div>
+        <div class="stat-card red"><div class="stat-icon">📦</div><div class="stat-label">Total Pesanan</div><div class="stat-value" id="statPesanan">—</div></div>
+        <div class="stat-card orange"><div class="stat-icon">⏳</div><div class="stat-label">Pesanan Pending</div><div class="stat-value" id="statPending">—</div></div>
+        <div class="stat-card green"><div class="stat-icon">💰</div><div class="stat-label">Pendapatan Hari Ini</div><div class="stat-value" id="statPendapatan" style="font-size:16px">—</div></div>
+        <div class="stat-card blue"><div class="stat-icon">💎</div><div class="stat-label">Pendapatan All-Time</div><div class="stat-value" id="statAllTime" style="font-size:14px">—</div></div>
+        <div class="stat-card green"><div class="stat-icon">🧑‍🎓</div><div class="stat-label">Pembeli Aktif Hari Ini</div><div class="stat-value" id="statBuyerToday">—</div></div>
+      </div>
+
+      <!-- Grafik pendapatan 7 hari -->
+      <div class="card" style="margin-bottom:24px">
+        <div class="card-header">
+          <span class="card-title">📈 Pendapatan 7 Hari Terakhir</span>
+        </div>
+        <div style="position:relative;height:260px">
+          <canvas id="revenueChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Pesanan terbaru -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Pesanan Terbaru</span>
+          <a href="pesanan.html" class="btn btn-outline btn-sm">Lihat Semua</a>
+        </div>
+        <div class="table-wrap mobile-hidden">
+          <table>
+            <thead><tr><th>Kode</th><th>Pembeli</th><th>Kantin</th><th>Total</th><th>Status</th><th>Pembayaran</th><th>Waktu</th></tr></thead>
+            <tbody id="recentTable">
+              <tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted)">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="mobile-card-list" id="recentCards">
+          <div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item active" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="users.html"><span class="bn-icon">👥</span><span class="bn-label">Users</span></a>
+  <a class="bottom-nav-item" href="kantin.html"><span class="bn-icon">🏪</span><span class="bn-label">Kantin</span></a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
+
+<script src="../assets/js/app.js"></script>
+<script>
+(async () => {
+  const user = await requireLogin("admin");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-dashboard");
+
+  const res  = await fetch(`/api/dashboard/stats.php?user_id=${user.id}&role=admin`, {
+    headers: authHeaders(),
+    credentials: "same-origin"
+  });
+  const data = await res.json();
+  if (!data.success) return;
+
+  const s = data.stats;
+  document.getElementById("statUsers").textContent      = s.total_users;
+  document.getElementById("statKantin").textContent     = s.total_kantin;
+  document.getElementById("statMenu").textContent       = s.total_menu;
+  document.getElementById("statPesanan").textContent    = s.total_pesanan;
+  document.getElementById("statPending").textContent    = s.pending;
+  document.getElementById("statPendapatan").textContent = rupiah(s.pendapatan_hari);
+  document.getElementById("statAllTime").textContent    = rupiah(s.total_pendapatan || 0);
+  document.getElementById("statBuyerToday").textContent = s.pembeli_aktif_hari ?? 0;
+
+  // Grafik pendapatan 7 hari
+  buildChart(s.grafik_pendapatan || []);
+
+  // Tabel pesanan terbaru
+  const tbody = document.getElementById("recentTable");
+  const cards = document.getElementById("recentCards");
+  if (!data.recent_pesanan?.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted)">Belum ada pesanan.</td></tr>`;
+    cards.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted)">Belum ada pesanan.</div>`;
+    return;
+  }
+  tbody.innerHTML = data.recent_pesanan.map(p => `
+    <tr>
+      <td><strong>${p.kode_pesanan}</strong></td>
+      <td>${p.pembeli}</td>
+      <td>${p.kantin}</td>
+      <td>${rupiah(p.total_harga)}</td>
+      <td>${statusBadge(p.status)}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${p.metode_pembayaran || '—'}</td>
+      <td style="color:var(--text-muted);font-size:12px">${timeAgo(p.created_at)}</td>
+    </tr>
+  `).join("");
+  cards.innerHTML = data.recent_pesanan.map(p => `
+    <div class="oc">
+      <div class="oc-top"><span class="oc-code">${p.kode_pesanan}</span>${statusBadge(p.status)}</div>
+      <div class="oc-row"><span class="oc-label">Pembeli</span><span class="oc-val">${p.pembeli}</span></div>
+      <div class="oc-row"><span class="oc-label">Kantin</span><span class="oc-val">${p.kantin}</span></div>
+      <div class="oc-row"><span class="oc-label">Total</span><span class="oc-val">${rupiah(p.total_harga)}</span></div>
+      <div class="oc-row"><span class="oc-label">Pembayaran</span><span class="oc-val">${p.metode_pembayaran || '—'}</span></div>
+      <div class="oc-row"><span class="oc-label">Waktu</span><span class="oc-val">${timeAgo(p.created_at)}</span></div>
+    </div>
+  `).join("");
+})();
+
+function buildChart(grafik) {
+  // Siapkan 7 hari terakhir
+  const days = [];
+  const values = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = d.toISOString().slice(0, 10);
+    days.push(d.toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" }));
+    const found = grafik.find(g => g.tgl === key || (g.tgl && g.tgl.toString().startsWith(key)));
+    values.push(found ? Number(found.total) : 0);
+  }
+
+  const ctx = document.getElementById("revenueChart").getContext("2d");
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: days,
+      datasets: [{
+        label: "Pendapatan (Rp)",
+        data: values,
+        backgroundColor: "rgba(39,115,77,0.18)",
+        borderColor: "#27734d",
+        borderWidth: 2,
+        borderRadius: 7,
+        borderSkipped: false,
+        hoverBackgroundColor: "rgba(39,115,77,0.35)"
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: ctx => "Rp " + Number(ctx.raw).toLocaleString("id-ID")
+          }
+        }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            font: { size: 11 },
+            callback: v => "Rp " + (v >= 1000000 ? (v/1000000).toFixed(1)+"jt" : v >= 1000 ? (v/1000).toFixed(0)+"rb" : v)
+          },
+          grid: { color: "rgba(0,0,0,.05)" }
+        }
+      }
+    }
+  });
+}
+</script>
+</body>
+</html>

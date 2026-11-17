@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Kantin | Admin Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Admin Panel</div>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan"   href="pesanan.html"><span class="icon">📦</span> Semua Pesanan</a>
+      <a class="nav-item" id="nav-users"     href="users.html"><span class="icon">👥</span> Kelola Pengguna</a>
+      <a class="nav-item" id="nav-kantin"    href="kantin.html"><span class="icon">🏪</span> Kelola Kantin</a>
+      <a class="nav-item" id="nav-profil"    href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Kelola Kantin</span>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Tambah Kantin</button>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Nama Kantin</th>
+                <th>Pengelola</th>
+                <th>Lokasi</th>
+                <th>Menu</th>
+                <th>Total Pesanan</th>
+                <th>Total Pendapatan</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="kantinTable">
+              <tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted)">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit Modal -->
+<div class="modal-backdrop" id="kantinModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Kantin</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editKantinId">
+      <div class="form-group">
+        <label class="form-label">Nama Kantin *</label>
+        <input class="form-control" id="fNama" placeholder="Contoh: Warung Pak Budi">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Pengelola *</label>
+        <select class="form-control" id="fPengelola">
+          <option value="">-- Pilih Pengelola --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lokasi</label>
+        <input class="form-control" id="fLokasi" placeholder="Contoh: Gedung A Lt. 1">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deskripsi</label>
+        <textarea class="form-control" id="fDeskripsi" rows="2" placeholder="Deskripsi singkat kantin..."></textarea>
+      </div>
+      <div class="alert" id="modalAlert"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Batal</button>
+      <button class="btn btn-primary" onclick="saveKantin()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="users.html"><span class="bn-icon">👥</span><span class="bn-label">Users</span></a>
+  <a class="bottom-nav-item active" href="kantin.html"><span class="bn-icon">🏪</span><span class="bn-label">Kantin</span></a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let allKantin    = [];
+let allPengelola = [];
+let kantinStats  = {}; // { kantinId: { total_pesanan, total_pendapatan } }
+
+(async () => {
+  const user = await requireLogin("admin");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-kantin");
+
+  // Load daftar pengelola untuk dropdown
+  const ures  = await fetch("/api/users/index.php", { credentials: "same-origin" });
+  const udata = await ures.json();
+  allPengelola = (udata.data || []).filter(u => u.role === "pengelola");
+
+  const sel = document.getElementById("fPengelola");
+  allPengelola.forEach(p => {
+    sel.innerHTML += `<option value="${p.id}">${p.nama}</option>`;
+  });
+
+  await loadKantin();
+  await loadKantinStats();
+})();
+
+async function loadKantin() {
+  const res  = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const data = await res.json();
+  allKantin  = data.data || [];
+  renderTable();
+}
+
+async function loadKantinStats() {
+  // Ambil semua pesanan untuk hitung stat per kantin
+  try {
+    const res  = await fetch("/api/pesanan/index.php", { credentials: "same-origin" });
+    const data = await res.json();
+    const pesanan = data.data || [];
+
+    kantinStats = {};
+    pesanan.forEach(p => {
+      if (!kantinStats[p.kantin_id]) {
+        kantinStats[p.kantin_id] = { total_pesanan: 0, total_pendapatan: 0 };
+      }
+      kantinStats[p.kantin_id].total_pesanan++;
+      if (p.status === "selesai") {
+        kantinStats[p.kantin_id].total_pendapatan += Number(p.total_harga || 0);
+      }
+    });
+    renderTable();
+  } catch {}
+}
+
+function renderTable() {
+  const tbody = document.getElementById("kantinTable");
+  if (!allKantin.length) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted)">Belum ada kantin.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = allKantin.map((k, i) => {
+    const stats = kantinStats[k.id] || { total_pesanan: 0, total_pendapatan: 0 };
+    return `
+    <tr>
+      <td style="color:var(--text-muted);font-size:12px">${i + 1}</td>
+      <td>
+        <div style="font-weight:700">${k.nama}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${k.deskripsi || ''}</div>
+      </td>
+      <td style="font-size:13px">${k.nama_pengelola || '—'}</td>
+      <td style="font-size:13px;color:var(--text-muted)">${k.lokasi || '—'}</td>
+      <td style="font-size:13px">${k.jumlah_menu ?? '—'}</td>
+      <td style="font-size:13px">${stats.total_pesanan}</td>
+      <td style="font-size:12px;font-weight:600;color:var(--primary)">${rupiah(stats.total_pendapatan)}</td>
+      <td>
+        <span class="badge" style="background:${k.is_open ? 'var(--success-light)' : 'var(--danger-light)'};color:${k.is_open ? 'var(--success)' : 'var(--danger)'}">
+          ${k.is_open ? 'Buka' : 'Tutup'}
+        </span>
+      </td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-outline btn-sm" onclick="openEditModal(${k.id})">Edit</button>
+        <button class="btn btn-${k.is_open ? 'danger' : 'primary'} btn-sm" onclick="toggleOpen(${k.id}, ${k.is_open})">
+          ${k.is_open ? 'Tutup' : 'Buka'}
+        </button>
+      </td>
+    </tr>
+  `;
+  }).join("");
+}
+
+function openAddModal() {
+  document.getElementById("modalTitle").textContent = "Tambah Kantin";
+  document.getElementById("editKantinId").value = "";
+  document.getElementById("fNama").value = "";
+  document.getElementById("fPengelola").value = "";
+  document.getElementById("fLokasi").value = "";
+  document.getElementById("fDeskripsi").value = "";
+  document.getElementById("modalAlert").className = "alert";
+  document.getElementById("kantinModal").classList.add("show");
+}
+
+function openEditModal(id) {
+  const k = allKantin.find(k => k.id === id);
+  if (!k) return;
+  document.getElementById("modalTitle").textContent = "Edit Kantin";
+  document.getElementById("editKantinId").value = k.id;
+  document.getElementById("fNama").value         = k.nama;
+  document.getElementById("fPengelola").value    = k.pengelola_id;
+  document.getElementById("fLokasi").value       = k.lokasi || "";
+  document.getElementById("fDeskripsi").value    = k.deskripsi || "";
+  document.getElementById("modalAlert").className = "alert";
+  document.getElementById("kantinModal").classList.add("show");
+}
+
+function closeModal() { document.getElementById("kantinModal").classList.remove("show"); }
+
+async function saveKantin() {
+  const id           = document.getElementById("editKantinId").value;
+  const nama         = document.getElementById("fNama").value.trim();
+  const pengelola_id = parseInt(document.getElementById("fPengelola").value);
+  const lokasi       = document.getElementById("fLokasi").value.trim();
+  const deskripsi    = document.getElementById("fDeskripsi").value.trim();
+  const alertEl      = document.getElementById("modalAlert");
+
+  if (!nama || !pengelola_id) {
+    alertEl.textContent = "Nama dan pengelola wajib diisi.";
+    alertEl.className   = "alert alert-error show";
+    return;
+  }
+  alertEl.className = "alert";
+
+  try {
+    let url, method, body;
+    if (id) {
+      url    = `/api/kantin/index.php?id=${id}`;
+      method = "PUT";
+      body   = JSON.stringify({ nama, pengelola_id, lokasi, deskripsi });
+    } else {
+      url    = "/api/kantin/index.php";
+      method = "POST";
+      body   = JSON.stringify({ nama, pengelola_id, lokasi, deskripsi });
+    }
+
+    const res  = await fetch(url, {
+      method, headers: { "Content-Type": "application/json" },
+      credentials: "same-origin", body
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(id ? "Kantin berhasil diperbarui." : "Kantin berhasil ditambahkan.");
+    closeModal();
+    await loadKantin();
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className   = "alert alert-error show";
+  }
+}
+
+async function toggleOpen(id, currentOpen) {
+  const res  = await fetch(`/api/kantin/index.php?id=${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    body: JSON.stringify({ is_open: currentOpen ? 0 : 1 })
+  });
+  const data = await res.json();
+  if (data.success) {
+    showToast(`Kantin berhasil ${currentOpen ? "ditutup" : "dibuka"}.`);
+    await loadKantin();
+  } else {
+    showToast(data.message || "Gagal.", "error");
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kantin Kampus — Pesan Makanan Online</title>
+  <link rel="stylesheet" href="assets/css/main.css">
+  <style>
+    /* ── Landing page specific styles ── */
+    body { background: var(--bg); }
+
+    /* Navbar */
+    .landing-nav {
+      position: sticky; top: 0; z-index: 100;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 64px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .landing-brand {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 800; font-size: 17px;
+    }
+    .landing-nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #27734d 0%, #1c583a 100%);
+      color: #fff;
+      padding: 64px 32px;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin-bottom: 16px;
+      line-height: 1.2;
+    }
+    .hero h1 span { color: #a8f0c8; }
+    .hero p {
+      font-size: 16px; opacity: .88;
+      max-width: 500px; margin: 0 auto 28px;
+      line-height: 1.6;
+    }
+    .hero-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn-hero-primary {
+      background: #fff; color: var(--primary);
+      padding: 12px 28px; border-radius: 10px;
+      font-weight: 700; font-size: 14px; border: none;
+      cursor: pointer; transition: .15s;
+    }
+    .btn-hero-primary:hover { background: #f0fff7; transform: translateY(-2px); }
+    .btn-hero-outline {
+      background: transparent; color: #fff;
+      padding: 12px 28px; border-radius: 10px;
+      font-weight: 700; font-size: 14px;
+      border: 2px solid rgba(255,255,255,.5);
+      cursor: pointer; transition: .15s;
+    }
+    .btn-hero-outline:hover { border-color: #fff; background: rgba(255,255,255,.1); }
+
+    /* Filter bar */
+    .filter-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 32px;
+      display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+      position: sticky; top: 64px; z-index: 90;
+    }
+    .filter-bar input, .filter-bar select {
+      padding: 9px 13px;
+      border: 1px solid var(--border); border-radius: 8px;
+      font-size: 13px; font-family: inherit;
+      background: var(--bg); outline: none;
+      transition: .15s;
+    }
+    .filter-bar input:focus, .filter-bar select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(39,115,77,.1);
+    }
+    .filter-bar input { flex: 1; min-width: 200px; max-width: 320px; }
+
+    /* Content */
+    .landing-content { max-width: 1200px; margin: 0 auto; padding: 32px; }
+
+    /* Kantin section */
+    .section-title {
+      font-size: 18px; font-weight: 800;
+      margin-bottom: 20px; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .kantin-tabs {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 28px;
+    }
+    .kantin-tab {
+      padding: 7px 16px; border-radius: 20px;
+      font-size: 13px; font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-muted);
+      cursor: pointer; transition: .15s;
+    }
+    .kantin-tab:hover { border-color: var(--primary); color: var(--primary); }
+    .kantin-tab.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+    }
+
+    /* Menu grid override for landing */
+    .landing-content .menu-grid {
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    }
+
+    /* Login nudge modal */
+    .login-nudge {
+      text-align: center; padding: 8px 0;
+    }
+    .login-nudge .nudge-icon { font-size: 48px; margin-bottom: 12px; }
+    .login-nudge h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .login-nudge p { font-size: 13px; color: var(--text-muted); margin-bottom: 20px; line-height: 1.6; }
+    .nudge-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    /* Empty & loading */
+    .skeleton-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .skeleton-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
+    }
+    .skeleton-img {
+      height: 160px;
+      background: linear-gradient(90deg, #e8ede9 25%, #f4f6f3 50%, #e8ede9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    .skeleton-body { padding: 14px; }
+    .skeleton-line {
+      height: 12px; border-radius: 6px; margin-bottom: 8px;
+      background: linear-gradient(90deg, #e8ede9 25%, #f4f6f3 50%, #e8ede9 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+    }
+    .skeleton-line.short { width: 60%; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .landing-nav { padding: 0 16px; }
+      .hero { padding: 48px 20px; }
+      .filter-bar { padding: 12px 16px; top: 64px; }
+      .landing-content { padding: 20px 16px; }
+    }
+    @media (max-width: 480px) {
+      .landing-nav-actions .btn-login-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="landing-nav">
+  <div class="landing-brand">
+    <div class="brand-icon">K</div>
+    <span>Kantin<span class="brand-light">Kampus</span></span>
+  </div>
+  <div class="landing-nav-actions">
+    <a href="login.html" class="btn btn-outline btn-login-nav">Masuk</a>
+    <a href="register.html" class="btn btn-primary">Daftar</a>
+  </div>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero" id="heroSection">
+  <h1>Pesan Makanan<br><span>Tanpa Antri</span></h1>
+  <p>Lihat menu dari semua kantin kampus, tambah ke keranjang, dan bayar langsung dari HP kamu.</p>
+  <div class="hero-actions">
+    <button class="btn-hero-primary" onclick="document.getElementById('menuSection').scrollIntoView({behavior:'smooth'})">
+      🍱 Lihat Menu
+    </button>
+    <a href="register.html" class="btn-hero-outline">Daftar Gratis</a>
+  </div>
+</section>
+
+<!-- ── Filter Bar ── -->
+<div class="filter-bar">
+  <input type="text" id="searchInput" placeholder="🔍  Cari menu...">
+  <select id="kategoriFilter">
+    <option value="">Semua Kategori</option>
+  </select>
+</div>
+
+<!-- ── Main Content ── -->
+<div class="landing-content" id="menuSection">
+  <!-- Kantin tabs -->
+  <div class="kantin-tabs" id="kantinTabs">
+    <button class="kantin-tab active" data-id="">Semua Kantin</button>
+  </div>
+
+  <div class="section-title" id="menuSectionTitle">🍽️ Semua Menu</div>
+  <div class="menu-grid" id="menuGrid">
+    <!-- skeleton loading -->
+    <div class="skeleton-grid" style="grid-column:1/-1;display:contents">
+      ${Array(8).fill(`<div class="skeleton-card">
+        <div class="skeleton-img"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>`).join('')}
+    </div>
+  </div>
+</div>
+
+<!-- ── Login Nudge Modal ── -->
+<div class="modal-backdrop" id="loginNudgeModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <span></span>
+      <button class="modal-close" onclick="document.getElementById('loginNudgeModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body login-nudge">
+      <div class="nudge-icon">🛒</div>
+      <h3>Login untuk Memesan</h3>
+      <p>Kamu perlu login atau daftar dulu untuk menambahkan menu ke keranjang dan melakukan pemesanan.</p>
+      <div class="nudge-actions">
+        <a href="login.html" class="btn btn-primary" style="padding:10px 24px">Masuk</a>
+        <a href="register.html" class="btn btn-outline" style="padding:10px 24px">Daftar Gratis</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Jika sudah login, redirect ke dashboard
+  (async () => {
+    const stored = localStorage.getItem("kantin_user");
+    if (stored) {
+      try {
+        const res = await fetch("/api/auth/me.php", { credentials: "same-origin" });
+        const data = await res.json();
+        if (data.success && data.user) {
+          const dest = { pembeli: "/pembeli/dashboard.html", admin: "/admin/dashboard.html", pengelola: "/pengelola/dashboard.html" };
+          window.location.replace(dest[data.user.role] || "/login.html");
+          return;
+        }
+      } catch {}
+      localStorage.removeItem("kantin_user");
+    }
+    // Tidak login — load katalog publik
+    initCatalog();
+  })();
+
+  let allMenus = [];
+  let activeKantinId = "";
+
+  async function initCatalog() {
+    // Load kantin tabs
+    try {
+      const res = await fetch("/api/kantin/index.php");
+      const data = await res.json();
+      const tabs = document.getElementById("kantinTabs");
+      (data.data || []).forEach(k => {
+        const btn = document.createElement("button");
+        btn.className = "kantin-tab";
+        btn.dataset.id = k.id;
+        btn.textContent = k.nama;
+        btn.onclick = () => setKantinTab(k.id, k.nama);
+        tabs.appendChild(btn);
+      });
+    } catch {}
+
+    // Load kategori
+    try {
+      const res = await fetch("/api/menu/kategori.php");
+      const data = await res.json();
+      const sel = document.getElementById("kategoriFilter");
+      (data.data || []).forEach(k => {
+        sel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+      });
+    } catch {}
+
+    // Load menu
+    await loadMenus();
+
+    document.getElementById("searchInput").addEventListener("input", renderMenus);
+    document.getElementById("kategoriFilter").addEventListener("change", loadMenus);
+  }
+
+  function setKantinTab(id, nama) {
+    activeKantinId = id;
+    document.querySelectorAll(".kantin-tab").forEach(t => {
+      t.classList.toggle("active", t.dataset.id === String(id));
+    });
+    document.getElementById("menuSectionTitle").textContent =
+      id ? `🍽️ Menu ${nama}` : "🍽️ Semua Menu";
+    loadMenus();
+  }
+
+  async function loadMenus() {
+    const katId = document.getElementById("kategoriFilter").value;
+    let url = "/api/menu/index.php?";
+    if (activeKantinId) url += `kantin_id=${activeKantinId}&`;
+    if (katId) url += `kategori_id=${katId}&`;
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      allMenus = data.data || [];
+    } catch {
+      allMenus = [];
+    }
+    renderMenus();
+  }
+
+  function renderMenus() {
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    const list = q ? allMenus.filter(m => m.nama.toLowerCase().includes(q) || (m.deskripsi||"").toLowerCase().includes(q)) : allMenus;
+    const grid = document.getElementById("menuGrid");
+
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--text-muted)">
+        <div style="font-size:48px;margin-bottom:12px">🍽️</div>
+        <p>Menu tidak ditemukan.</p>
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = list.map(m => {
+      const fotoUrl = m.foto ? m.foto : null;
+      const emoji = getEmoji(m.nama_kategori);
+      const imgHtml = fotoUrl
+        ? `<img src="${fotoUrl}" alt="${m.nama}" style="width:100%;height:100%;object-fit:cover">`
+        : `<span style="font-size:48px">${emoji}</span>`;
+      const stokBadge = m.stok <= 0
+        ? `<span style="position:absolute;top:8px;right:8px;background:var(--danger);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Habis</span>`
+        : m.stok <= 10
+          ? `<span style="position:absolute;top:8px;right:8px;background:var(--warning);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Sisa ${m.stok}</span>`
+          : "";
+      return `
+      <div class="menu-card">
+        <div class="menu-img" style="position:relative">${imgHtml}${stokBadge}</div>
+        <div class="menu-info">
+          <div class="menu-name">${m.nama}</div>
+          <div class="menu-desc">${m.deskripsi || m.nama_kategori || ""}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">📍 ${m.nama_kantin || ""}</div>
+          <div class="menu-footer">
+            <span class="menu-price">Rp ${Number(m.harga).toLocaleString("id-ID")}</span>
+            <button class="menu-add-btn" ${m.stok <= 0 ? 'disabled style="opacity:0.4"' : 'onclick="showLoginNudge()"'} title="Tambah ke keranjang">+</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function getEmoji(kat) {
+    const map = { "Makanan Berat":"🍚","Makanan Ringan":"🍟","Minuman":"🥤","Dessert":"🍰","Paket Hemat":"🎁" };
+    return map[kat] || "🍽️";
+  }
+
+  function showLoginNudge() {
+    document.getElementById("loginNudgeModal").classList.add("show");
+  }
+
+  // Tutup modal saat klik backdrop
+  document.getElementById("loginNudgeModal").addEventListener("click", function(e) {
+    if (e.target === this) this.classList.remove("show");
+  });
+</script>
+</body>
+</html>

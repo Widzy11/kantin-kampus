@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Menu | Kantin Kampus</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <style>
+    .menu-row-img {
+      width: 40px; height: 40px; border-radius: 8px;
+      object-fit: cover; background: var(--bg);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .stok-input {
+      width: 70px; padding: 4px 8px;
+      border: 1px solid var(--border); border-radius: 6px;
+      font-size: 13px; text-align: center;
+    }
+  </style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Kelola Kantin</div>
+      <a class="nav-item" id="nav-dashboard"    href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan"      href="pesanan.html"><span class="icon">📦</span> Pesanan Masuk</a>
+      <a class="nav-item" id="nav-menu"         href="menu.html"><span class="icon">🍱</span> Kelola Menu</a>
+      <a class="nav-item" id="nav-kantin-profil" href="kantin-profil.html"><span class="icon">🏪</span> Profil Kantin</a>
+      <a class="nav-item" id="nav-jam"          href="jam.html"><span class="icon">🕐</span> Jam Operasional</a>
+      <a class="nav-item" id="nav-notif"        href="notifikasi.html"><span class="icon">🔔</span> Notifikasi</a>
+      <a class="nav-item" id="nav-profil"       href="profil.html"><span class="icon">👤</span> Profil Saya</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
+        <span style="font-size:13px;font-weight:700" id="userName">—</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">—</span>
+      </div>
+      <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
+        <span class="icon">🚪</span> Keluar
+      </button>
+    </div>
+  </aside>
+
+  <div class="main-content">
+    <header class="topbar">
+      <button class="hamburger" id="hamburgerBtn">☰</button>
+      <span class="topbar-title">Kelola Menu</span>
+      <div class="topbar-actions">
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Tambah Menu</button>
+      </div>
+    </header>
+    <div class="page-body">
+      <!-- Pilih kantin jika pengelola punya lebih dari 1 -->
+      <div id="kantinSelectorWrap" style="display:none;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label style="font-size:13px;font-weight:700;color:var(--text-muted)">Kantin:</label>
+          <select class="form-control" id="kantinSelector" style="max-width:220px" onchange="gantiKantin(this.value)">
+          </select>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div style="margin-bottom:16px">
+        <input class="form-control" id="searchInput" placeholder="🔍 Cari menu..." style="max-width:300px" oninput="renderTable()">
+      </div>
+
+      <div class="card">
+        <!-- Desktop table -->
+        <div class="table-wrap mobile-hidden">
+          <table>
+            <thead>
+              <tr><th>Menu</th><th>Kategori</th><th>Harga</th><th>Rating</th><th>Stok</th><th>Status</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="menuTable">
+              <tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text-muted)">Memuat...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Mobile cards -->
+        <div class="mobile-card-list" id="menuCards">
+          <div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah/Edit -->
+<div class="modal-backdrop" id="menuModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">Tambah Menu</span>
+      <button class="modal-close" onclick="closeMenuModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editId">
+      <div class="form-group">
+        <label class="form-label">Nama Menu *</label>
+        <input class="form-control" id="fNama" placeholder="Contoh: Nasi Goreng Spesial">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Kategori</label>
+          <select class="form-control" id="fKategori">
+            <option value="">-- Pilih --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Harga (Rp) *</label>
+          <input class="form-control" id="fHarga" type="number" min="0" placeholder="15000">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Stok</label>
+          <input class="form-control" id="fStok" type="number" min="0" placeholder="50" value="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-control" id="fAvailable">
+            <option value="1">Tersedia</option>
+            <option value="0">Nonaktif</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deskripsi</label>
+        <textarea class="form-control" id="fDeskripsi" rows="2" placeholder="Deskripsi singkat menu..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Foto Menu <span style="color:var(--text-muted);font-weight:400">(opsional)</span></label>
+        <!-- Upload dari file -->
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;margin:0">
+            📷 Upload Foto
+            <input type="file" id="fFotoFile" accept="image/jpeg,image/png,image/webp"
+              style="display:none" onchange="handleFotoUpload(this)">
+          </label>
+          <span style="font-size:11px;color:var(--text-muted)">JPG, PNG, WebP — maks. 2 MB</span>
+          <span id="uploadStatus" style="font-size:11px;font-weight:600"></span>
+        </div>
+        <!-- Preview gambar -->
+        <div id="fotoPreviewWrap" style="display:none;margin-bottom:8px">
+          <img id="fotoPreview" src="" alt="Preview"
+            style="max-height:120px;border-radius:8px;border:1px solid var(--border);object-fit:cover">
+        </div>
+        <!-- URL manual -->
+        <input class="form-control" id="fFoto" placeholder="assets/img/menu/nama-foto.jpg" oninput="showFotoPreview(this.value)">
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px">Atau masukkan path relatif foto dari folder frontend.</div>
+      </div>
+      <div class="alert" id="menuAlert"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeMenuModal()">Batal</button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveMenu()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal konfirmasi hapus -->
+<div class="modal-backdrop" id="deleteModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <span class="modal-title">Hapus Menu</span>
+      <button class="modal-close" onclick="document.getElementById('deleteModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px">Yakin ingin menghapus menu <strong id="deleteMenuName"></strong>?</p>
+      <div class="alert alert-warning show" style="margin-top:12px;margin-bottom:0">⚠️ Tindakan ini tidak dapat dibatalkan.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('deleteModal').classList.remove('show')">Batal</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Ya, Hapus</button>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/app.js"></script>
+<script>
+let kantinId   = null;
+let allMenus   = [];
+let deleteTarget = null;
+
+(async () => {
+  const user = await requireLogin("pengelola");
+  if (!user) return;
+  renderUserInfo(user);
+  initSidebar();
+  setActiveNav("nav-menu");
+
+  // Ambil semua kantin milik pengelola ini
+  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kd = await kr.json();
+  const kantinList = kd.data || [];
+
+  if (!kantinList.length) {
+    document.getElementById("menuTable").innerHTML =
+      `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text-muted)">Kantin belum terdaftar. Hubungi admin.</td></tr>`;
+    return;
+  }
+
+  kantinId = kantinList[0].id;
+
+  // Jika lebih dari 1 kantin, tampilkan selector
+  if (kantinList.length > 1) {
+    const wrap = document.getElementById("kantinSelectorWrap");
+    const sel  = document.getElementById("kantinSelector");
+    wrap.style.display = "flex";
+    kantinList.forEach(k => {
+      sel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+    });
+  }
+
+  // Load kategori dinamis
+  const katRes = await fetch("/api/menu/kategori.php");
+  const katData = await katRes.json();
+  const sel = document.getElementById("fKategori");
+  (katData.data || []).forEach(k => {
+    sel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+  });
+
+  await loadMenu();
+})();
+
+function gantiKantin(id) {
+  kantinId = Number(id);
+  loadMenu();
+}
+
+async function loadMenu() {
+  if (!kantinId) return;
+  const res   = await fetch(`/api/menu/index.php?kantin_id=${kantinId}`, { credentials: "same-origin" });
+  const data  = await res.json();
+  allMenus    = data.data || [];
+
+  // Load rating untuk semua menu sekaligus
+  if (allMenus.length) {
+    try {
+      const ids = allMenus.map(m => m.id).join(',');
+      const rr  = await fetch(`/api/ulasan/index.php?menu_ids=${ids}`);
+      const rd  = await rr.json();
+      const ratingMap = {};
+      (rd.data || []).forEach(r => { ratingMap[r.menu_id] = r; });
+      allMenus.forEach(m => {
+        m.rata_rata   = ratingMap[m.id]?.rata_rata || null;
+        m.total_ulasan= ratingMap[m.id]?.total || 0;
+      });
+    } catch {}
+  }
+  renderTable();
+}
+
+function renderTable() {
+  const q     = document.getElementById("searchInput").value.toLowerCase();
+  const list  = q ? allMenus.filter(m => m.nama.toLowerCase().includes(q)) : allMenus;
+  const tbody = document.getElementById("menuTable");
+  const cards = document.getElementById("menuCards");
+
+  if (!list.length) {
+    const empty = `<div style="text-align:center;padding:40px;color:var(--text-muted)">Belum ada menu. <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Tambah</button></div>`;
+    tbody.innerHTML = `<tr><td colspan="6">${empty}</td></tr>`;
+    cards.innerHTML = empty;
+    return;
+  }
+
+  tbody.innerHTML = list.map(m => {
+    const img = m.foto
+      ? `<img src="../${m.foto}" class="menu-row-img" onerror="this.textContent='🍽️';this.style.fontSize='20px'">`
+      : `<span class="menu-row-img">${getEmoji(m.nama_kategori)}</span>`;
+    return `
+    <tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${img}
+          <div>
+            <div style="font-weight:700;font-size:13px">${m.nama}</div>
+            <div style="font-size:11px;color:var(--text-muted)">${m.deskripsi||""}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-size:12px">${m.nama_kategori||"—"}</td>
+      <td style="font-weight:700;color:var(--primary)">${rupiah(m.harga)}</td>
+      <td>
+        ${m.rata_rata
+          ? `<div style="color:var(--accent);font-size:12px;white-space:nowrap">
+               ${'★'.repeat(Math.round(m.rata_rata))}${'☆'.repeat(5-Math.round(m.rata_rata))}
+             </div>
+             <div style="font-size:11px;color:var(--text-muted)">${m.rata_rata} (${m.total_ulasan})</div>`
+          : `<span style="font-size:12px;color:var(--text-muted)">Belum ada</span>`}
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          <input type="number" class="stok-input" value="${m.stok}" min="0"
+            onchange="updateStok(${m.id}, this.value)" title="Klik lalu ubah stok">
+        </div>
+      </td>
+      <td><span class="badge ${m.is_available?'badge-siap':'badge-dibatalkan'}">${m.is_available?'Tersedia':'Nonaktif'}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
+        <button class="btn btn-${m.is_available?'danger':'primary'} btn-sm" onclick="toggleAvail(${m.id},${m.is_available})">
+          ${m.is_available?'Nonaktif':'Aktifkan'}
+        </button>
+        <button class="btn btn-danger btn-sm" onclick="openDelete(${m.id},'${m.nama.replace(/'/g,"\\'")}')">🗑</button>
+        ${m.total_ulasan > 0 ? `<button class="btn btn-outline btn-sm" style="color:var(--accent);border-color:var(--accent)" onclick="lihatUlasan(${m.id},'${m.nama.replace(/'/g,"\\'")}')">⭐ Ulasan (${m.total_ulasan})</button>` : ''}
+      </td>
+    </tr>`;
+  }).join("");
+
+  cards.innerHTML = list.map(m => `
+    <div class="oc">
+      <div class="oc-top">
+        <span class="oc-code">${m.nama}</span>
+        <span class="badge ${m.is_available?'badge-siap':'badge-dibatalkan'}">${m.is_available?'Tersedia':'Nonaktif'}</span>
+      </div>
+      <div class="oc-row"><span class="oc-label">Kategori</span><span class="oc-val">${m.nama_kategori||"—"}</span></div>
+      <div class="oc-row"><span class="oc-label">Harga</span><span class="oc-val" style="color:var(--primary)">${rupiah(m.harga)}</span></div>
+      <div class="oc-row"><span class="oc-label">Stok</span><span class="oc-val">${m.stok}</span></div>
+      <div class="oc-row"><span class="oc-label">Rating</span><span class="oc-val">${m.rata_rata ? `${m.rata_rata} ⭐ (${m.total_ulasan})` : 'Belum ada'}</span></div>
+      <div class="oc-actions">
+        <button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
+        <button class="btn btn-${m.is_available?'danger':'primary'} btn-sm" onclick="toggleAvail(${m.id},${m.is_available})">
+          ${m.is_available?'Nonaktif':'Aktifkan'}
+        </button>
+        ${m.total_ulasan > 0 ? `<button class="btn btn-outline btn-sm" style="color:var(--accent)" onclick="lihatUlasan(${m.id},'${m.nama.replace(/'/g,"\\'")}')">⭐ Ulasan</button>` : ''}
+      </div>
+    </div>
+  `).join("");
+}
+
+function getEmoji(kat) {
+  const map = { "Makanan Berat":"🍚","Makanan Ringan":"🍟","Minuman":"🥤","Dessert":"🍰","Paket Hemat":"🎁" };
+  return map[kat] || "🍽️";
+}
+
+function openAddModal() {
+  document.getElementById("modalTitle").textContent = "Tambah Menu";
+  document.getElementById("editId").value      = "";
+  document.getElementById("fNama").value       = "";
+  document.getElementById("fKategori").value   = "";
+  document.getElementById("fHarga").value      = "";
+  document.getElementById("fStok").value       = "0";
+  document.getElementById("fAvailable").value  = "1";
+  document.getElementById("fDeskripsi").value  = "";
+  document.getElementById("fFoto").value       = "";
+  document.getElementById("menuAlert").className = "alert";
+  document.getElementById("fotoPreviewWrap").style.display = "none";
+  document.getElementById("uploadStatus").textContent = "";
+  document.getElementById("menuModal").classList.add("show");
+}
+
+function openEditModal(m) {
+  document.getElementById("modalTitle").textContent = "Edit Menu";
+  document.getElementById("editId").value      = m.id;
+  document.getElementById("fNama").value       = m.nama;
+  document.getElementById("fKategori").value   = m.kategori_id || "";
+  document.getElementById("fHarga").value      = m.harga;
+  document.getElementById("fStok").value       = m.stok;
+  document.getElementById("fAvailable").value  = m.is_available;
+  document.getElementById("fDeskripsi").value  = m.deskripsi || "";
+  document.getElementById("fFoto").value       = m.foto || "";
+  document.getElementById("menuAlert").className = "alert";
+  document.getElementById("uploadStatus").textContent = "";
+  // Tampilkan preview jika sudah ada foto
+  showFotoPreview(m.foto || "");
+  document.getElementById("menuModal").classList.add("show");
+}
+
+function closeMenuModal() { document.getElementById("menuModal").classList.remove("show"); }
+
+// ── Fitur 2: Upload foto menu ──────────────────────────────────
+function showFotoPreview(val) {
+  const wrap = document.getElementById("fotoPreviewWrap");
+  const img  = document.getElementById("fotoPreview");
+  if (val) {
+    img.src = "../" + val;
+    img.onerror = () => { wrap.style.display = "none"; };
+    img.onload  = () => { wrap.style.display = "block"; };
+  } else {
+    wrap.style.display = "none";
+  }
+}
+
+async function handleFotoUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  const statusEl = document.getElementById("uploadStatus");
+  const wrap     = document.getElementById("fotoPreviewWrap");
+  const img      = document.getElementById("fotoPreview");
+
+  // Validasi ukuran di sisi client
+  if (file.size > 2 * 1024 * 1024) {
+    statusEl.textContent = "❌ File melebihi 2 MB.";
+    statusEl.style.color = "var(--danger)";
+    return;
+  }
+
+  // Tampilkan preview lokal segera
+  const localUrl = URL.createObjectURL(file);
+  img.src = localUrl;
+  wrap.style.display = "block";
+
+  statusEl.textContent = "⏳ Mengupload...";
+  statusEl.style.color = "var(--text-muted)";
+
+  try {
+    const formData = new FormData();
+    formData.append("foto", file, file.name);
+
+    const res  = await fetch("/api/menu/upload.php", {
+      method: "POST",
+      credentials: "same-origin",
+      body: formData
+      // Tidak set Content-Type — browser otomatis set multipart dengan boundary
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+
+    // Isi field URL foto dengan path yang dikembalikan
+    document.getElementById("fFoto").value = data.path;
+    statusEl.textContent = "✅ Upload berhasil!";
+    statusEl.style.color = "var(--success)";
+  } catch (err) {
+    statusEl.textContent = "❌ " + err.message;
+    statusEl.style.color = "var(--danger)";
+  } finally {
+    // Reset file input agar bisa upload ulang file yang sama
+    input.value = "";
+  }
+}
+
+async function saveMenu() {
+  const id          = document.getElementById("editId").value;
+  const nama        = document.getElementById("fNama").value.trim();
+  const harga       = parseFloat(document.getElementById("fHarga").value);
+  const stok        = parseInt(document.getElementById("fStok").value || "0");
+  const kategori_id = document.getElementById("fKategori").value || null;
+  const deskripsi   = document.getElementById("fDeskripsi").value.trim();
+  const foto        = document.getElementById("fFoto").value.trim() || null;
+  const is_available= parseInt(document.getElementById("fAvailable").value);
+  const alertEl     = document.getElementById("menuAlert");
+
+  if (!nama || isNaN(harga) || harga < 0) {
+    alertEl.textContent = "Nama dan harga wajib diisi dengan benar.";
+    alertEl.className = "alert alert-error show";
+    return;
+  }
+  alertEl.className = "alert";
+
+  const saveBtn = document.getElementById("saveBtn");
+  saveBtn.disabled = true; saveBtn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+
+  try {
+    let url, method, body;
+    if (id) {
+      url = `/api/menu/index.php?id=${id}`;
+      method = "PUT";
+      body = JSON.stringify({ kantin_id: kantinId, nama, harga, stok, kategori_id, deskripsi, foto, is_available });
+    } else {
+      url = "/api/menu/index.php";
+      method = "POST";
+      body = JSON.stringify({ kantin_id: kantinId, nama, harga, stok, kategori_id, deskripsi, foto, is_available });
+    }
+    const res  = await fetch(url, { method, headers: authHeaders(), credentials: "same-origin", body });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+    showToast(id ? "Menu berhasil diupdate." : "Menu berhasil ditambahkan.");
+    closeMenuModal();
+    await loadMenu();
+  } catch(err) {
+    alertEl.textContent = err.message;
+    alertEl.className = "alert alert-error show";
+  } finally {
+    saveBtn.disabled = false; saveBtn.textContent = "Simpan";
+  }
+}
+
+async function updateStok(id, newStok) {
+  const stok = parseInt(newStok);
+  if (isNaN(stok) || stok < 0) return;
+  const m = allMenus.find(x => x.id == id);
+  if (!m) return;
+  const res = await fetch(`/api/menu/index.php?id=${id}`, {
+    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    body: JSON.stringify({ kantin_id: kantinId, nama: m.nama, harga: m.harga, stok, kategori_id: m.kategori_id, is_available: m.is_available })
+  });
+  const data = await res.json();
+  if (data.success) showToast(`Stok ${m.nama} diperbarui.`);
+  else showToast(data.message || "Gagal update stok.", "error");
+  await loadMenu();
+}
+
+async function toggleAvail(id, current) {
+  const m = allMenus.find(x => x.id == id);
+  if (!m) return;
+  const res = await fetch(`/api/menu/index.php?id=${id}`, {
+    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    body: JSON.stringify({ kantin_id: kantinId, nama: m.nama, harga: m.harga, stok: m.stok, kategori_id: m.kategori_id, is_available: current ? 0 : 1 })
+  });
+  const data = await res.json();
+  if (data.success) { showToast(`Menu ${current ? "dinonaktifkan" : "diaktifkan"}.`); await loadMenu(); }
+  else showToast(data.message || "Gagal.", "error");
+}
+
+function openDelete(id, nama) {
+  deleteTarget = id;
+  document.getElementById("deleteMenuName").textContent = nama;
+  document.getElementById("deleteModal").classList.add("show");
+}
+
+// ── Lihat Ulasan Menu (Pengelola) ────────────────────────────
+async function lihatUlasan(menuId, menuNama) {
+  const modal = document.getElementById("ulasanViewModal");
+  document.getElementById("ulasanViewTitle").textContent = `⭐ Ulasan — ${menuNama}`;
+  document.getElementById("ulasanViewBody").innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted)">Memuat ulasan...</div>`;
+  modal.classList.add("show");
+
+  try {
+    const res  = await fetch(`/api/ulasan/index.php?menu_id=${menuId}`);
+    const data = await res.json();
+    const body = document.getElementById("ulasanViewBody");
+
+    if (!data.total) {
+      body.innerHTML = `<div class="empty-state" style="padding:30px 20px">
+        <div class="empty-icon" style="font-size:36px">⭐</div>
+        <div class="empty-title">Belum ada ulasan</div>
+        <div class="empty-desc">Pembeli belum memberikan ulasan untuk menu ini.</div>
+      </div>`;
+      return;
+    }
+
+    const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+    body.innerHTML = `
+      <div style="display:flex;align-items:center;gap:16px;padding:14px;background:var(--bg);border-radius:10px;margin-bottom:16px">
+        <div style="text-align:center">
+          <div style="font-size:36px;font-weight:800;color:var(--accent);line-height:1">${data.rata_rata}</div>
+          <div style="color:var(--accent);font-size:16px">${stars(Math.round(data.rata_rata))}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${data.total} ulasan</div>
+        </div>
+        <div style="flex:1">
+          ${[5,4,3,2,1].map(n => {
+            const count = data.data.filter(u => u.rating == n).length;
+            const pct   = data.total ? Math.round(count/data.total*100) : 0;
+            return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+              <span style="font-size:11px;color:var(--text-muted);width:10px">${n}</span>
+              <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+                <div style="width:${pct}%;height:100%;background:var(--accent);border-radius:3px"></div>
+              </div>
+              <span style="font-size:11px;color:var(--text-muted);width:24px;text-align:right">${count}</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      ${data.data.map(u => `
+        <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:4px">
+            <div>
+              <span style="font-size:13px;font-weight:700">${u.nama_user}</span>
+              <span style="color:var(--accent);font-size:12px;margin-left:8px">${stars(u.rating)}</span>
+            </div>
+            <span style="font-size:11px;color:var(--text-muted)">${timeAgo(u.created_at)}</span>
+          </div>
+          ${u.komentar ? `<div style="font-size:13px;color:var(--text-muted);line-height:1.5">"${u.komentar}"</div>` : ''}
+        </div>
+      `).join('')}
+    `;
+  } catch {
+    document.getElementById("ulasanViewBody").innerHTML = `<div style="text-align:center;padding:20px;color:var(--danger)">Gagal memuat ulasan.</div>`;
+  }
+}
+
+async function confirmDelete() {
+  if (!deleteTarget) return;
+  document.getElementById("deleteModal").classList.remove("show");
+  const res  = await fetch(`/api/menu/index.php?id=${deleteTarget}`, {
+    method: "DELETE", headers: authHeaders(), credentials: "same-origin"
+  });
+  const data = await res.json();
+  if (data.success) { showToast("Menu berhasil dihapus."); await loadMenu(); }
+  else showToast(data.message || "Gagal hapus.", "error");
+  deleteTarget = null;
+}
+</script>
+</body>
+</html>
+
+<!-- Modal Lihat Ulasan -->
+<div class="modal-backdrop" id="ulasanViewModal">
+  <div class="modal modal-lg" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="ulasanViewTitle">⭐ Ulasan Menu</span>
+      <button class="modal-close" onclick="document.getElementById('ulasanViewModal').classList.remove('show')">✕</button>
+    </div>
+    <div class="modal-body" id="ulasanViewBody" style="max-height:70vh;overflow-y:auto">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="document.getElementById('ulasanViewModal').classList.remove('show')">Tutup</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Navbar (mobile) -->
+<nav class="bottom-nav">
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item active" href="menu.html"><span class="bn-icon">🍱</span><span class="bn-label">Menu</span></a>
+  <a class="bottom-nav-item" href="notifikasi.html">
+    <span class="bn-icon">🔔</span><span class="bn-label">Notifikasi</span>
+    <span class="bottom-nav-badge" id="bnNotifBadge"></span>
+  </a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">👤</span><span class="bn-label">Profil</span></a>
+</nav>
