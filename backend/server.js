@@ -90,7 +90,7 @@ app.use('/backend/api/payment', paymentRoutes);
 if (process.env.NODE_ENV !== 'production') {
   const frontendPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../frontend');
   app.use(express.static(frontendPath, {index:false}));
-  app.get('/', (req,res)=>res.sendFile(path.join(frontendPath,'login.html')));
+  app.get('/', (req,res)=>res.sendFile(path.join(frontendPath,'index.html')));
 }
 app.use((req,res)=>res.status(404).json({success:false,message:'Endpoint tidak ditemukan.'}));
 app.use((err,req,res,next)=>{

@@ -53,7 +53,6 @@
                 </button>
             </form>
             <div class="form-bottom">
-                <p><a href="#" onclick="openForgotModal();return false;" style="color:var(--primary,#2d6a4f);font-size:13px">Lupa password?</a></p>
                 <p>Belum punya akun? <a href="register.html">Daftar sekarang</a></p>
             </div>
             <div class="security-note">🔒 Akun Anda dilindungi dengan sistem keamanan.</div>
@@ -62,12 +61,10 @@
 </main>
 <script src="assets/js/login.js"></script>
 <script>
-// Redirect jika sudah login
+// Redirect jika sesi cookie masih aktif
 (async () => {
-  const stored = localStorage.getItem("kantin_user");
-  if (!stored) return;
   try {
-    const res = await fetch("/api/auth/me.php", { credentials: "same-origin" });
+    const res = await fetch("/api/auth/me.php", { credentials: "include" });
     const data = await res.json();
     if (data.success && data.user) {
       const dest = {
@@ -81,130 +78,5 @@
 })();
 </script>
 
-<!-- Modal Forgot Password -->
-<div id="forgotOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:none;align-items:center;justify-content:center">
-  <div style="background:#fff;border-radius:16px;padding:28px 24px;width:90%;max-width:400px;box-shadow:0 8px 32px rgba(0,0,0,.2)">
-    <!-- Step 1: Input Email -->
-    <div id="fpStep1">
-      <h3 style="font-size:17px;font-weight:800;margin-bottom:6px">Lupa Password</h3>
-      <p style="font-size:13px;color:#666;margin-bottom:18px">Masukkan email akunmu. Kami akan kirim kode OTP ke email tersebut.</p>
-      <div style="margin-bottom:14px">
-        <label style="font-size:12px;font-weight:700;color:#444;display:block;margin-bottom:6px">Email</label>
-        <input id="fpEmail" type="email" placeholder="contoh@email.com" style="width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;box-sizing:border-box">
-      </div>
-      <div id="fpMsg1" style="font-size:12px;min-height:18px;margin-bottom:12px"></div>
-      <div style="display:flex;gap:10px">
-        <button onclick="closeForgotModal()" style="flex:1;padding:10px;border:1.5px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer">Batal</button>
-        <button onclick="fpSendOtp()" id="fpSendBtn" style="flex:2;padding:10px;background:#2d6a4f;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Kirim Kode OTP</button>
-      </div>
-    </div>
-    <!-- Step 2: Input OTP + Password Baru -->
-    <div id="fpStep2" style="display:none">
-      <h3 style="font-size:17px;font-weight:800;margin-bottom:6px">Reset Password</h3>
-      <p id="fpEmailInfo" style="font-size:13px;color:#666;margin-bottom:18px"></p>
-      <div style="margin-bottom:12px">
-        <label style="font-size:12px;font-weight:700;color:#444;display:block;margin-bottom:6px">Kode OTP</label>
-        <input id="fpOtp" type="text" placeholder="6 digit kode OTP" maxlength="6" style="width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:16px;letter-spacing:4px;text-align:center;box-sizing:border-box">
-      </div>
-      <div style="margin-bottom:12px">
-        <label style="font-size:12px;font-weight:700;color:#444;display:block;margin-bottom:6px">Password Baru</label>
-        <input id="fpNewPass" type="password" placeholder="Minimal 6 karakter" style="width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;box-sizing:border-box">
-      </div>
-      <div style="margin-bottom:12px">
-        <label style="font-size:12px;font-weight:700;color:#444;display:block;margin-bottom:6px">Konfirmasi Password</label>
-        <input id="fpConfirmPass" type="password" placeholder="Ulangi password baru" style="width:100%;padding:10px 12px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;box-sizing:border-box">
-      </div>
-      <div id="fpMsg2" style="font-size:12px;min-height:18px;margin-bottom:12px"></div>
-      <div style="display:flex;gap:10px">
-        <button onclick="fpBackToStep1()" style="flex:1;padding:10px;border:1.5px solid #ddd;border-radius:8px;background:#fff;font-size:13px;cursor:pointer">← Kembali</button>
-        <button onclick="fpResetPassword()" id="fpResetBtn" style="flex:2;padding:10px;background:#2d6a4f;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">Reset Password</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-function openForgotModal() {
-  document.getElementById("forgotOverlay").style.display = "flex";
-  document.getElementById("fpEmail").value    = "";
-  document.getElementById("fpOtp").value      = "";
-  document.getElementById("fpNewPass").value  = "";
-  document.getElementById("fpConfirmPass").value = "";
-  document.getElementById("fpMsg1").textContent  = "";
-  document.getElementById("fpMsg2").textContent  = "";
-  document.getElementById("fpStep1").style.display = "";
-  document.getElementById("fpStep2").style.display = "none";
-}
-function closeForgotModal() {
-  document.getElementById("forgotOverlay").style.display = "none";
-}
-function fpBackToStep1() {
-  document.getElementById("fpStep1").style.display = "";
-  document.getElementById("fpStep2").style.display = "none";
-  document.getElementById("fpMsg1").textContent = "";
-}
-function fpSetMsg(step, msg, isError) {
-  const el = document.getElementById("fpMsg" + step);
-  el.textContent = msg;
-  el.style.color = isError ? "#dc3545" : "#2d6a4f";
-}
-
-async function fpSendOtp() {
-  const email  = document.getElementById("fpEmail").value.trim();
-  const btn    = document.getElementById("fpSendBtn");
-  if (!email) { fpSetMsg(1, "Email wajib diisi.", true); return; }
-  btn.disabled = true; btn.textContent = "Mengirim...";
-  try {
-    const res  = await fetch("/api/auth/forgot-password.php", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email })
-    });
-    const data = await res.json();
-    if (!data.success) throw new Error(data.message);
-    document.getElementById("fpEmailInfo").textContent = data.message;
-    document.getElementById("fpStep1").style.display = "none";
-    document.getElementById("fpStep2").style.display = "";
-  } catch (err) {
-    fpSetMsg(1, err.message, true);
-  } finally {
-    btn.disabled = false; btn.textContent = "Kirim Kode OTP";
-  }
-}
-
-async function fpResetPassword() {
-  const email   = document.getElementById("fpEmail").value.trim();
-  const otp     = document.getElementById("fpOtp").value.trim();
-  const pass    = document.getElementById("fpNewPass").value;
-  const confirm = document.getElementById("fpConfirmPass").value;
-  const btn     = document.getElementById("fpResetBtn");
-
-  if (!otp)  { fpSetMsg(2, "Kode OTP wajib diisi.", true); return; }
-  if (!pass) { fpSetMsg(2, "Password baru wajib diisi.", true); return; }
-  if (pass.length < 6) { fpSetMsg(2, "Password minimal 6 karakter.", true); return; }
-  if (pass !== confirm) { fpSetMsg(2, "Konfirmasi password tidak cocok.", true); return; }
-
-  btn.disabled = true; btn.textContent = "Menyimpan...";
-  try {
-    const res  = await fetch("/api/auth/forgot-password.php", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, otp, password: pass })
-    });
-    const data = await res.json();
-    if (!data.success) throw new Error(data.message);
-    fpSetMsg(2, "✅ " + data.message, false);
-    setTimeout(() => { closeForgotModal(); }, 2000);
-  } catch (err) {
-    fpSetMsg(2, err.message, true);
-  } finally {
-    btn.disabled = false; btn.textContent = "Reset Password";
-  }
-}
-// Tutup modal jika klik overlay
-document.getElementById("forgotOverlay").addEventListener("click", function(e) {
-  if (e.target === this) closeForgotModal();
-});
-</script>
 </body>
 </html>

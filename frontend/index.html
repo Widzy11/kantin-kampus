@@ -201,16 +201,7 @@
 
   <div class="section-title" id="menuSectionTitle">🍽️ Semua Menu</div>
   <div class="menu-grid" id="menuGrid">
-    <!-- skeleton loading -->
-    <div class="skeleton-grid" style="grid-column:1/-1;display:contents">
-      ${Array(8).fill(`<div class="skeleton-card">
-        <div class="skeleton-img"></div>
-        <div class="skeleton-body">
-          <div class="skeleton-line"></div>
-          <div class="skeleton-line short"></div>
-        </div>
-      </div>`).join('')}
-    </div>
+    <!-- diisi oleh JavaScript -->
   </div>
 </div>
 
@@ -236,19 +227,20 @@
 <script>
   // Jika sudah login, redirect ke dashboard
   (async () => {
-    const stored = localStorage.getItem("kantin_user");
-    if (stored) {
-      try {
-        const res = await fetch("/api/auth/me.php", { credentials: "same-origin" });
-        const data = await res.json();
-        if (data.success && data.user) {
-          const dest = { pembeli: "/pembeli/dashboard.html", admin: "/admin/dashboard.html", pengelola: "/pengelola/dashboard.html" };
-          window.location.replace(dest[data.user.role] || "/login.html");
-          return;
-        }
-      } catch {}
-      localStorage.removeItem("kantin_user");
-    }
+    try {
+      const res = await fetch("/api/auth/me.php", { credentials: "include" });
+      const data = await res.json();
+      if (data.success && data.user) {
+        const dest = {
+          pembeli:   "pembeli/dashboard.html",
+          admin:     "admin/dashboard.html",
+          pengelola: "pengelola/dashboard.html"
+        };
+        window.location.replace(dest[data.user.role] || "pembeli/dashboard.html");
+        return;
+      }
+    } catch {}
+    localStorage.removeItem("kantin_user");
     // Tidak login — load katalog publik
     initCatalog();
   })();
@@ -256,7 +248,22 @@
   let allMenus = [];
   let activeKantinId = "";
 
+  function showSkeleton() {
+    const grid = document.getElementById("menuGrid");
+    const cards = Array(8).fill(`
+      <div class="skeleton-card">
+        <div class="skeleton-img"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>
+      </div>`).join("");
+    grid.innerHTML = `<div class="skeleton-grid" style="display:contents">${cards}</div>`;
+  }
+
   async function initCatalog() {
+    showSkeleton();
+
     // Load kantin tabs
     try {
       const res = await fetch("/api/kantin/index.php");
@@ -278,7 +285,10 @@
       const data = await res.json();
       const sel = document.getElementById("kategoriFilter");
       (data.data || []).forEach(k => {
-        sel.innerHTML += `<option value="${k.id}">${k.nama}</option>`;
+        const opt = document.createElement("option");
+        opt.value = k.id;
+        opt.textContent = k.nama;
+        sel.appendChild(opt);
       });
     } catch {}
 
@@ -300,9 +310,10 @@
   }
 
   async function loadMenus() {
-    const katId = document.getElementById("kategoriFilter").value;
+    showSkeleton();
     let url = "/api/menu/index.php?";
     if (activeKantinId) url += `kantin_id=${activeKantinId}&`;
+    const katId = document.getElementById("kategoriFilter").value;
     if (katId) url += `kategori_id=${katId}&`;
     try {
       const res = await fetch(url);
@@ -316,7 +327,9 @@
 
   function renderMenus() {
     const q = document.getElementById("searchInput").value.toLowerCase();
-    const list = q ? allMenus.filter(m => m.nama.toLowerCase().includes(q) || (m.deskripsi||"").toLowerCase().includes(q)) : allMenus;
+    const list = q
+      ? allMenus.filter(m => m.nama.toLowerCase().includes(q) || (m.deskripsi || "").toLowerCase().includes(q))
+      : allMenus;
     const grid = document.getElementById("menuGrid");
 
     if (!list.length) {
@@ -328,16 +341,18 @@
     }
 
     grid.innerHTML = list.map(m => {
-      const fotoUrl = m.foto ? m.foto : null;
       const emoji = getEmoji(m.nama_kategori);
-      const imgHtml = fotoUrl
-        ? `<img src="${fotoUrl}" alt="${m.nama}" style="width:100%;height:100%;object-fit:cover">`
+      const imgHtml = m.foto
+        ? `<img src="${m.foto}" alt="${m.nama}" style="width:100%;height:100%;object-fit:cover">`
         : `<span style="font-size:48px">${emoji}</span>`;
       const stokBadge = m.stok <= 0
         ? `<span style="position:absolute;top:8px;right:8px;background:var(--danger);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Habis</span>`
         : m.stok <= 10
           ? `<span style="position:absolute;top:8px;right:8px;background:var(--warning);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Sisa ${m.stok}</span>`
           : "";
+      const addBtn = m.stok <= 0
+        ? `<button class="menu-add-btn" disabled style="opacity:0.4" title="Stok habis">+</button>`
+        : `<button class="menu-add-btn" onclick="showLoginNudge()" title="Tambah ke keranjang">+</button>`;
       return `
       <div class="menu-card">
         <div class="menu-img" style="position:relative">${imgHtml}${stokBadge}</div>
@@ -347,7 +362,7 @@
           <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px">📍 ${m.nama_kantin || ""}</div>
           <div class="menu-footer">
             <span class="menu-price">Rp ${Number(m.harga).toLocaleString("id-ID")}</span>
-            <button class="menu-add-btn" ${m.stok <= 0 ? 'disabled style="opacity:0.4"' : 'onclick="showLoginNudge()"'} title="Tambah ke keranjang">+</button>
+            ${addBtn}
           </div>
         </div>
       </div>`;
@@ -355,7 +370,13 @@
   }
 
   function getEmoji(kat) {
-    const map = { "Makanan Berat":"🍚","Makanan Ringan":"🍟","Minuman":"🥤","Dessert":"🍰","Paket Hemat":"🎁" };
+    const map = {
+      "Makanan Berat": "🍚",
+      "Makanan Ringan": "🍟",
+      "Minuman": "🥤",
+      "Dessert": "🍰",
+      "Paket Hemat": "🎁"
+    };
     return map[kat] || "🍽️";
   }
 

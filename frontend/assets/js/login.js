@@ -22,19 +22,14 @@ loginForm.addEventListener("submit", async function (event) {
     const identifier = document.getElementById("identifier").value.trim();
     const password = passwordInput.value;
 
-    // Test Case 1: keduanya kosong
     if (!identifier && !password) {
         showMessage("Harap isi username dan password.");
         return;
     }
-
-    // Test Case 3: username kosong, password diisi
     if (!identifier) {
         showMessage("Username belum diisi.");
         return;
     }
-
-    // Test Case 2: username diisi, password kosong
     if (!password) {
         showMessage("Password belum diisi.");
         return;
@@ -48,7 +43,7 @@ loginForm.addEventListener("submit", async function (event) {
         const response = await fetch("/api/auth/login.php", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            credentials: "same-origin",
+            credentials: "include",
             body: JSON.stringify({identifier, password})
         });
 
@@ -58,12 +53,12 @@ loginForm.addEventListener("submit", async function (event) {
             throw new Error(result.message || "Login gagal.");
         }
 
-        // Simpan data user ke localStorage untuk sesi
+        // Simpan data user ke localStorage sebagai cache UI
         localStorage.setItem("kantin_user", JSON.stringify(result.user));
 
         const destinations = {
-            pembeli: "pembeli/dashboard.html",
-            admin: "admin/dashboard.html",
+            pembeli:   "pembeli/dashboard.html",
+            admin:     "admin/dashboard.html",
             pengelola: "pengelola/dashboard.html"
         };
 
@@ -71,7 +66,7 @@ loginForm.addEventListener("submit", async function (event) {
         if (!destination) throw new Error("Role akun tidak dikenali.");
 
         showMessage("Login berhasil. Mengalihkan halaman...", "success");
-        setTimeout(() => window.location.href = destination, 700);
+        setTimeout(() => window.location.replace(destination), 700);
 
     } catch (error) {
         showMessage(error.message || "Terjadi kesalahan koneksi.");
