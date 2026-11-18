@@ -95,6 +95,21 @@ app.get('/api/debug-env', (req,res)=>{
   vars.forEach(v => { status[v] = process.env[v] ? '✅ set' : '❌ MISSING'; });
   res.json({ status });
 });
+// Debug: cek apakah user ada di DB (hanya email, tidak expose password)
+app.get('/api/debug-user', async (req,res)=>{
+  const { email } = req.query;
+  if (!email) return res.json({ error: 'Tambahkan ?email=xxx' });
+  try {
+    const [rows] = await db.execute(
+      `SELECT id, nim, nama, email, role, is_active FROM users WHERE lower(email)=lower($1) LIMIT 1`,
+      [email]
+    );
+    if (!rows.length) return res.json({ found: false, message: 'User tidak ditemukan di database' });
+    return res.json({ found: true, user: rows[0] });
+  } catch(e) {
+    return res.status(500).json({ error: e.message });
+  }
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/payment', paymentRoutes);
