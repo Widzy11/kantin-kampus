@@ -12,11 +12,11 @@ const pool = new Pool({
     database: process.env.DB_NAME || 'postgres'
   }),
   ssl: String(process.env.DB_SSL || (process.env.NODE_ENV === 'production' ? 'true' : 'false')).toLowerCase() === 'true'
-    ? { rejectUnauthorized: String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'false') === 'true' }
+    ? { rejectUnauthorized: false }
     : undefined,
-  max: Number(process.env.DB_POOL_MAX || (process.env.VERCEL ? 1 : 5)),
-  idleTimeoutMillis: 10000,
-  connectionTimeoutMillis: 10000,
+  max: Number(process.env.DB_POOL_MAX || (process.env.NODE_ENV === 'production' ? 1 : 5)),
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 15000,
   allowExitOnIdle: process.env.NODE_ENV === 'test'
 });
 

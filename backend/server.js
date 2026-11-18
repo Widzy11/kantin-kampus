@@ -29,6 +29,7 @@ if (process.env.NODE_ENV === 'production') {
     console.error('[STARTUP] JWT_SECRET harus minimal 32 karakter.');
     process.exit(1);
   }
+  console.log('[STARTUP] ENV OK — NODE_ENV=production, DATABASE_URL set, JWT_SECRET set');
 }
 
 const app = express();
@@ -78,9 +79,14 @@ app.use(express.json({limit:'150kb'}));
 app.use(express.urlencoded({extended:true,limit:'150kb'}));
 
 app.get('/api', (req,res)=>res.json({success:true,service:'Kantin Kampus API',database:'supabase-postgresql'}));
-app.get('/api/health', async (req,res,next)=>{
-  try { await db.ping(); res.json({success:true,status:'ok',database:'connected'}); }
-  catch(e){ next(e); }
+app.get('/api/health', async (req,res)=>{
+  try {
+    await db.ping();
+    res.json({success:true,status:'ok',database:'connected'});
+  } catch(e) {
+    console.error('[HEALTH] DB error:', e.message);
+    res.status(500).json({success:false,status:'error',database:'disconnected',error:e.message});
+  }
 });
 // Cek apakah env vars sudah di-set (tidak expose nilai, hanya status)
 app.get('/api/debug-env', (req,res)=>{
