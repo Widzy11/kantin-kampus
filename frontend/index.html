@@ -228,7 +228,12 @@
   // Jika sudah login, redirect ke dashboard
   (async () => {
     try {
-      const res = await fetch("/api/auth/me.php", { credentials: "include" });
+      const token = localStorage.getItem("kantin_token");
+      if (!token) { initCatalog(); return; }
+      const res = await fetch("/api/auth/me.php", {
+        credentials: "include",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
       const data = await res.json();
       if (data.success && data.user) {
         const dest = {
@@ -241,6 +246,7 @@
       }
     } catch {}
     localStorage.removeItem("kantin_user");
+    localStorage.removeItem("kantin_token");
     // Tidak login — load katalog publik
     initCatalog();
   })();

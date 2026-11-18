@@ -24,7 +24,7 @@ export async function handleLogin(req,res) {
     const token = jwt.sign({sub:String(user.id),sid},process.env.JWT_SECRET,{expiresIn:process.env.JWT_EXPIRES_IN || '8h'});
     setSessionCookie(res,token);
     delete user.password;
-    return res.json({success:true,message:'Login berhasil.',user});
+    return res.json({success:true,message:'Login berhasil.',user,token});
   } catch(e) {
     console.error('Login error:',e.message, e.stack);
     const msg = process.env.NODE_ENV === 'production'

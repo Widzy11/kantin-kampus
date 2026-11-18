@@ -64,7 +64,12 @@
 // Redirect jika sesi cookie masih aktif
 (async () => {
   try {
-    const res = await fetch("/api/auth/me.php", { credentials: "include" });
+    const token = localStorage.getItem("kantin_token");
+    if (!token) return;
+    const res = await fetch("/api/auth/me.php", {
+      credentials: "include",
+      headers: { "Authorization": `Bearer ${token}` }
+    });
     const data = await res.json();
     if (data.success && data.user) {
       const dest = {

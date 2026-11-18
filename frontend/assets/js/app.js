@@ -13,16 +13,21 @@ function getStoredUser() {
   }
 }
 
-/** Header otomatis dengan user info */
+/** Header otomatis dengan token */
 function authHeaders(extra = {}) {
-  return { "Content-Type": "application/json", ...extra };
-
+  const token = localStorage.getItem("kantin_token");
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { "Authorization": `Bearer ${token}` } : {}),
+    ...extra
+  };
 }
 
 /** Periksa sesi; jika belum login redirect ke login */
 async function requireLogin(expectedRole = null) {
   const storedUser = getStoredUser();
-  if (!storedUser) {
+  const token = localStorage.getItem("kantin_token");
+  if (!storedUser || !token) {
     window.location.href = "../login.html";
     return null;
   }
@@ -30,7 +35,7 @@ async function requireLogin(expectedRole = null) {
   try {
     const res = await fetch(`${API_BASE}/auth/me.php`, {
       credentials: "include",
-      headers: {}
+      headers: { "Authorization": `Bearer ${token}` }
     });
     const data = await res.json();
     if (!data.success || !data.user) throw new Error("not logged in");
@@ -38,13 +43,12 @@ async function requireLogin(expectedRole = null) {
       window.location.href = "../login.html";
       return null;
     }
-    // Update stored user data (in case profile changed)
     localStorage.setItem("kantin_user", JSON.stringify(data.user));
-    // Mulai polling notifikasi
     startNotifPolling(data.user.id);
     return data.user;
   } catch {
     localStorage.removeItem("kantin_user");
+    localStorage.removeItem("kantin_token");
     window.location.href = "../login.html";
     return null;
   }
@@ -74,8 +78,13 @@ function statusBadge(status) {
 
 /** Logout */
 async function logout() {
+  const token = localStorage.getItem("kantin_token");
   localStorage.removeItem("kantin_user");
-  await fetch(`${API_BASE}/auth/logout.php`, { credentials: "include" });
+  localStorage.removeItem("kantin_token");
+  await fetch(`${API_BASE}/auth/logout.php`, {
+    credentials: "include",
+    headers: token ? { "Authorization": `Bearer ${token}` } : {}
+  });
   window.location.href = "../login.html";
 }
 

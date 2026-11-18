@@ -53,8 +53,9 @@ loginForm.addEventListener("submit", async function (event) {
             throw new Error(result.message || "Login gagal.");
         }
 
-        // Simpan data user ke localStorage sebagai cache UI
+        // Simpan data user dan token ke localStorage
         localStorage.setItem("kantin_user", JSON.stringify(result.user));
+        if (result.token) localStorage.setItem("kantin_token", result.token);
 
         const destinations = {
             pembeli:   "pembeli/dashboard.html",
