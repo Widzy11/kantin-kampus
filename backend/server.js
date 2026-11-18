@@ -95,19 +95,43 @@ app.get('/api/debug-env', (req,res)=>{
   vars.forEach(v => { status[v] = process.env[v] ? '✅ set' : '❌ MISSING'; });
   res.json({ status });
 });
-// Debug: cek apakah user ada di DB (hanya email, tidak expose password)
-app.get('/api/debug-user', async (req,res)=>{
-  const { email } = req.query;
-  if (!email) return res.json({ error: 'Tambahkan ?email=xxx' });
+// Debug: test login step by step
+app.post('/api/debug-login', async (req,res)=>{
+  const { email, password } = req.body;
+  if (!email || !password) return res.json({ error: 'Kirim { email, password }' });
+  const steps = [];
   try {
+    // Step 1: query user
     const [rows] = await db.execute(
-      `SELECT id, nim, nama, email, role, is_active FROM users WHERE lower(email)=lower($1) LIMIT 1`,
+      `SELECT id, nim, nama, email, password, role, is_active FROM users WHERE lower(email)=lower($1) LIMIT 1`,
       [email]
     );
-    if (!rows.length) return res.json({ found: false, message: 'User tidak ditemukan di database' });
-    return res.json({ found: true, user: rows[0] });
+    steps.push({ step: '1_query_user', found: rows.length > 0, is_active: rows[0]?.is_active });
+    if (!rows.length) return res.json({ steps, result: 'USER_NOT_FOUND' });
+    const user = rows[0];
+
+    // Step 2: bcrypt compare
+    const bcrypt = await import('bcryptjs');
+    const match = await bcrypt.default.compare(password, user.password);
+    steps.push({ step: '2_bcrypt', match });
+    if (!match) return res.json({ steps, result: 'WRONG_PASSWORD' });
+
+    // Step 3: insert sesi
+    const { randomUUID } = await import('node:crypto');
+    const sid = randomUUID();
+    const expiresAt = new Date(Date.now() + 8*60*60*1000);
+    await db.execute('INSERT INTO t_sesi (id_sesi,user_id,expires_at) VALUES ($1,$2,$3)',[sid, user.id, expiresAt]);
+    steps.push({ step: '3_insert_sesi', ok: true });
+
+    // Step 4: sign JWT
+    const jwt = await import('jsonwebtoken');
+    const token = jwt.default.sign({sub:String(user.id),sid}, process.env.JWT_SECRET, {expiresIn:'8h'});
+    steps.push({ step: '4_jwt', ok: !!token });
+
+    return res.json({ steps, result: 'SUCCESS', role: user.role });
   } catch(e) {
-    return res.status(500).json({ error: e.message });
+    steps.push({ step: 'ERROR', message: e.message });
+    return res.status(500).json({ steps, error: e.message });
   }
 });
 
