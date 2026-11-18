@@ -95,6 +95,30 @@ app.get('/api/debug-env', (req,res)=>{
   vars.forEach(v => { status[v] = process.env[v] ? '✅ set' : '❌ MISSING'; });
   res.json({ status });
 });
+// Debug: lihat semua kantin beserta id
+app.get('/api/debug-kantin', async (req,res)=>{
+  try {
+    const [rows] = await db.execute(`SELECT id, nama, pengelola_id, created_at FROM kantin ORDER BY nama, id ASC`);
+    res.json({ total: rows.length, data: rows });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+// Debug: hapus duplikat kantin (simpan id terkecil per nama)
+app.get('/api/debug-dedup-kantin', async (req,res)=>{
+  try {
+    const [rows] = await db.execute(`SELECT id, nama FROM kantin ORDER BY nama, id ASC`);
+    const seen = new Map();
+    const toDelete = [];
+    rows.forEach(r => {
+      if (seen.has(r.nama)) toDelete.push(r.id);
+      else seen.set(r.nama, r.id);
+    });
+    if (!toDelete.length) return res.json({ message: 'Tidak ada duplikat.', deleted: [] });
+    for (const id of toDelete) {
+      await db.execute(`DELETE FROM kantin WHERE id = $1`, [id]);
+    }
+    res.json({ message: `${toDelete.length} duplikat dihapus.`, deleted: toDelete });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
 // Debug: test login step by step
 app.post('/api/debug-login', async (req,res)=>{
   const { email, password } = req.body;
