@@ -153,7 +153,10 @@ let _lastNotifCount = -1;
 function _updateNotifBadge(count) {
   // Badge sidebar
   const badge = document.getElementById("notifBadge");
-  if (badge) { badge.textContent = count; badge.style.display = count > 0 ? "" : "none"; }
+  if (badge) {
+    badge.textContent = count > 9 ? "9+" : count;
+    badge.style.display = count > 0 ? "inline-block" : "none";
+  }
   // Badge bottom navbar
   const bnBadge = document.getElementById("bnNotifBadge");
   if (bnBadge) { bnBadge.textContent = count > 9 ? "9+" : count; bnBadge.style.display = count > 0 ? "" : "none"; }
