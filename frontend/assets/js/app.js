@@ -172,7 +172,7 @@ function _updateNotifBadge(count) {
 
 async function _fetchNotif() {
   try {
-    const res  = await fetch("/api/notifikasi/index.php", { credentials: "include" });
+    const res  = await fetch("/api/notifikasi/index.php", { credentials: "include", headers: authHeaders() });
     const data = await res.json();
     _updateNotifBadge(data.unread || 0);
   } catch {}
