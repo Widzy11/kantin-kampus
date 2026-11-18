@@ -7,10 +7,15 @@ import { handleRequestOtp } from './auth/request-otp.js';
 import { handleForgotPassword } from './auth/forgot-password.js';
 import { authenticate } from '../middleware/auth.js';
 const router=express.Router();
-router.post('/login.php', (req, res, next) => {
+router.post('/login.php', async (req, res, next) => {
   console.log('[LOGIN] body:', JSON.stringify(req.body), 'content-type:', req.headers['content-type']);
-  next();
-}, handleLogin);
+  try {
+    await handleLogin(req, res);
+  } catch(e) {
+    console.error('[LOGIN CATCH]', e.message, e.stack);
+    res.status(500).json({ success: false, message: e.message });
+  }
+});
 router.post('/register.php',handleRegister);
 router.post('/logout.php',authenticate,handleLogout);
 router.get('/me.php',authenticate,handleMe);
