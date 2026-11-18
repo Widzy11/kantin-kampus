@@ -125,7 +125,7 @@ let kantinStats  = {}; // { kantinId: { total_pesanan, total_pendapatan } }
   setActiveNav("nav-kantin");
 
   // Load daftar pengelola untuk dropdown
-  const ures  = await fetch("/api/users/index.php", { credentials: "include" });
+  const ures  = await fetch("/api/users/index.php", { credentials: "include", headers: authHeaders() });
   const udata = await ures.json();
   allPengelola = (udata.data || []).filter(u => u.role === "pengelola");
 
@@ -139,7 +139,7 @@ let kantinStats  = {}; // { kantinId: { total_pesanan, total_pendapatan } }
 })();
 
 async function loadKantin() {
-  const res  = await fetch("/api/kantin/index.php", { credentials: "include" });
+  const res  = await fetch("/api/kantin/index.php", { credentials: "include", headers: authHeaders() });
   const data = await res.json();
   allKantin  = data.data || [];
   renderTable();
@@ -148,7 +148,7 @@ async function loadKantin() {
 async function loadKantinStats() {
   // Ambil semua pesanan untuk hitung stat per kantin
   try {
-    const res  = await fetch("/api/pesanan/index.php", { credentials: "include" });
+    const res  = await fetch("/api/pesanan/index.php", { credentials: "include", headers: authHeaders() });
     const data = await res.json();
     const pesanan = data.data || [];
 
@@ -214,7 +214,7 @@ function openAddModal() {
 }
 
 function openEditModal(id) {
-  const k = allKantin.find(k => k.id === id);
+  const k = allKantin.find(k => String(k.id) === String(id));
   if (!k) return;
   document.getElementById("modalTitle").textContent = "Edit Kantin";
   document.getElementById("editKantinId").value = k.id;
@@ -256,7 +256,7 @@ async function saveKantin() {
     }
 
     const res  = await fetch(url, {
-      method, headers: { "Content-Type": "application/json" },
+      method, headers: authHeaders(),
       credentials: "include", body
     });
     const data = await res.json();
@@ -273,7 +273,7 @@ async function saveKantin() {
 async function toggleOpen(id, currentOpen) {
   const res  = await fetch(`/api/kantin/index.php?id=${id}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders(),
     credentials: "include",
     body: JSON.stringify({ is_open: currentOpen ? 0 : 1 })
   });
