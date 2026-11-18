@@ -7,7 +7,10 @@ import { handleRequestOtp } from './auth/request-otp.js';
 import { handleForgotPassword } from './auth/forgot-password.js';
 import { authenticate } from '../middleware/auth.js';
 const router=express.Router();
-router.post('/login.php',handleLogin);
+router.post('/login.php', (req, res, next) => {
+  console.log('[LOGIN] body:', JSON.stringify(req.body), 'content-type:', req.headers['content-type']);
+  next();
+}, handleLogin);
 router.post('/register.php',handleRegister);
 router.post('/logout.php',authenticate,handleLogout);
 router.get('/me.php',authenticate,handleMe);
