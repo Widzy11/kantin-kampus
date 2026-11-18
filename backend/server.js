@@ -124,6 +124,37 @@ app.get('/api/debug-dedup-kantin', async (req,res)=>{
     res.json({ message: `${toDelete.length} duplikat dihapus.`, deleted: toDelete });
   } catch(e) { res.status(500).json({ error: e.message }); }
 });
+// Debug: lihat duplikat menu
+app.get('/api/debug-menu', async (req,res)=>{
+  try {
+    const [rows] = await db.execute(`
+      SELECT nama, kantin_id, COUNT(*) as jumlah
+      FROM menu
+      GROUP BY nama, kantin_id
+      HAVING COUNT(*) > 1
+      ORDER BY nama ASC
+    `);
+    res.json({ duplikat: rows.length, data: rows });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
+// Debug: hapus duplikat menu (simpan id terkecil per nama+kantin_id)
+app.get('/api/debug-dedup-menu', async (req,res)=>{
+  try {
+    const [rows] = await db.execute(`SELECT id, nama, kantin_id FROM menu ORDER BY nama, kantin_id, id ASC`);
+    const seen = new Map();
+    const toDelete = [];
+    rows.forEach(r => {
+      const key = `${r.nama}__${r.kantin_id}`;
+      if (seen.has(key)) toDelete.push(r.id);
+      else seen.set(key, r.id);
+    });
+    if (!toDelete.length) return res.json({ message: 'Tidak ada duplikat menu.', deleted: [] });
+    for (const id of toDelete) {
+      await db.execute(`DELETE FROM menu WHERE id = $1`, [id]);
+    }
+    res.json({ message: `${toDelete.length} duplikat menu dihapus.`, deleted: toDelete });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+});
 // Debug: test login step by step
 app.post('/api/debug-login', async (req,res)=>{
   const { email, password } = req.body;
