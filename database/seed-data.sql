@@ -1,6 +1,9 @@
 -- Seed data: Kantin dan Menu sample
 -- Jalankan di Supabase Dashboard > SQL Editor
 
+-- Tambah constraint unique pada nama kantin agar tidak bisa duplikat
+ALTER TABLE public.kantin ADD CONSTRAINT IF NOT EXISTS kantin_nama_unique UNIQUE (nama);
+
 -- Insert kantin sample
 INSERT INTO public.kantin (nama, nama_kantin, deskripsi, lokasi, status, is_open) VALUES
   ('Kantin A', 'Kantin A', 'Kantin utama gedung A, menyajikan berbagai makanan berat dan ringan.', 'Gedung A Lantai 1', 'buka', 1),
