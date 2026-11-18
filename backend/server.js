@@ -55,17 +55,22 @@ if (process.env.NODE_ENV !== 'production') {
     allowedHeaders:['Content-Type','Authorization']
   }));
 } else {
-  // Production: izinkan origin dari env FRONTEND_ORIGIN
+  // Production: izinkan origin dari env FRONTEND_ORIGIN atau semua *.vercel.app
   const allowedOrigins = (process.env.FRONTEND_ORIGIN || '')
     .split(',').map(x=>x.trim()).filter(Boolean);
   app.use(cors({
     origin(origin, callback) {
-      if (!origin || !allowedOrigins.length || allowedOrigins.includes(origin)) return callback(null,true);
+      if (!origin) return callback(null, true);
+      // Izinkan jika ada di daftar, atau jika *.vercel.app (untuk preview deployments)
+      if (!allowedOrigins.length) return callback(null, true);
+      if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (/^https:\/\/[a-z0-9-]+(\.vercel\.app)$/i.test(origin)) return callback(null, true);
+      console.error('[CORS] Blocked origin:', origin, '| Allowed:', allowedOrigins);
       return callback(new Error('Origin tidak diizinkan oleh CORS.'));
     },
-    credentials:true,
-    methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
-    allowedHeaders:['Content-Type','Authorization']
+    credentials: true,
+    methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+    allowedHeaders: ['Content-Type','Authorization']
   }));
   app.options('*', cors());
 }
