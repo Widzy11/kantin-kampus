@@ -139,6 +139,7 @@ let currentUser = null;
 
   document.getElementById("fNama").value  = currentUser.nama;
   document.getElementById("fEmail").value = currentUser.email;
+  initAvatarUpload(currentUser);
 
   // Muat data lengkap dari server untuk NIM
   try {

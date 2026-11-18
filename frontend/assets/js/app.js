@@ -120,9 +120,108 @@ function renderUserInfo(user) {
   const ddEmail  = document.getElementById("ddUserEmail");
   if (nameEl)   nameEl.textContent  = user.nama;
   if (roleEl)   roleEl.textContent  = user.role;
-  if (avatarEl) avatarEl.textContent = user.nama.charAt(0).toUpperCase();
+  if (avatarEl) {
+    if (user.foto) {
+      avatarEl.innerHTML = `<img src="${user.foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    } else {
+      avatarEl.textContent = user.nama.charAt(0).toUpperCase();
+    }
+  }
   if (ddName)   ddName.textContent  = user.nama;
   if (ddEmail)  ddEmail.textContent = user.email || user.role;
+}
+
+/** Render avatar besar di halaman profil */
+function renderBigAvatar(user) {
+  const el = document.getElementById("bigAvatar");
+  if (!el) return;
+  if (user.foto) {
+    el.innerHTML = `<img src="${user.foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+    el.style.padding = "0";
+    el.style.overflow = "hidden";
+  } else {
+    el.textContent = user.nama.charAt(0).toUpperCase();
+  }
+}
+
+/** Upload avatar — konversi file ke base64 lalu kirim ke API */
+async function uploadAvatar(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return reject(new Error('File harus berupa gambar.'));
+    if (file.size > 1024 * 1024) return reject(new Error('Ukuran foto maksimal 1MB.'));
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const foto = e.target.result;
+        const res = await fetch('/api/users/avatar.php', {
+          method: 'POST',
+          headers: authHeaders(),
+          credentials: 'include',
+          body: JSON.stringify({ foto })
+        });
+        const data = await res.json();
+        if (!data.success) return reject(new Error(data.message));
+        // Update localStorage
+        const stored = JSON.parse(localStorage.getItem('kantin_user') || '{}');
+        stored.foto = foto;
+        localStorage.setItem('kantin_user', JSON.stringify(stored));
+        resolve(foto);
+      } catch(err) { reject(err); }
+    };
+    reader.onerror = () => reject(new Error('Gagal membaca file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Inisialisasi tombol ganti avatar di halaman profil */
+function initAvatarUpload(user) {
+  const bigAvatar = document.getElementById("bigAvatar");
+  if (!bigAvatar) return;
+
+  // Render avatar awal
+  renderBigAvatar(user);
+
+  // Tambah overlay kamera
+  bigAvatar.style.position = "relative";
+  bigAvatar.style.cursor   = "pointer";
+  bigAvatar.title = "Klik untuk ganti foto";
+  const overlay = document.createElement("div");
+  overlay.innerHTML = "📷";
+  overlay.style.cssText = `
+    position:absolute;bottom:0;left:0;right:0;
+    background:rgba(0,0,0,.45);color:#fff;
+    font-size:16px;text-align:center;padding:3px 0;
+    border-radius:0 0 50% 50%;
+    pointer-events:none;
+  `;
+  bigAvatar.appendChild(overlay);
+
+  // Buat input file tersembunyi
+  const input = document.createElement("input");
+  input.type   = "file";
+  input.accept = "image/*";
+  input.style.display = "none";
+  document.body.appendChild(input);
+
+  bigAvatar.addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    overlay.innerHTML = "⏳";
+    try {
+      const foto = await uploadAvatar(file);
+      renderBigAvatar({ ...user, foto });
+      // Update avatar di sidebar juga
+      const avatarEl = document.getElementById("userAvatar");
+      if (avatarEl) avatarEl.innerHTML = `<img src="${foto}" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`;
+      showToast("Foto profil berhasil diperbarui.");
+    } catch(err) {
+      showToast(err.message, "error");
+    } finally {
+      overlay.innerHTML = "📷";
+      input.value = "";
+    }
+  });
 }
 
 /** Toast notification */

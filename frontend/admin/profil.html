@@ -137,6 +137,7 @@
   document.getElementById("profileEmail").textContent= user.email;
   document.getElementById("fNama").value  = user.nama;
   document.getElementById("fEmail").value = user.email;
+  initAvatarUpload(user);
 })();
 
 async function saveProfile() {
