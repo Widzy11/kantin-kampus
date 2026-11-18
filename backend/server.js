@@ -190,7 +190,7 @@ if (process.env.NODE_ENV !== 'production') {
 app.use((req,res)=>res.status(404).json({success:false,message:'Endpoint tidak ditemukan.'}));
 app.use((err,req,res,next)=>{
   console.error('API error:', err.message, err.stack);
-  res.status(500).json({success:false,message:process.env.NODE_ENV==='production'?'Terjadi kesalahan server.':err.message});
+  res.status(500).json({success:false,message:err.message||'Terjadi kesalahan server.'});
 });
 if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
   const port = Number(process.env.PORT || 3000);
