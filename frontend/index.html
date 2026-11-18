@@ -269,7 +269,13 @@
       const res = await fetch("/api/kantin/index.php");
       const data = await res.json();
       const tabs = document.getElementById("kantinTabs");
+      // Hapus tab lama (selain "Semua Kantin") sebelum render ulang
+      tabs.querySelectorAll(".kantin-tab:not([data-id=''])").forEach(el => el.remove());
+      // Deduplikasi berdasarkan id
+      const seen = new Set();
       (data.data || []).forEach(k => {
+        if (seen.has(k.id)) return;
+        seen.add(k.id);
         const btn = document.createElement("button");
         btn.className = "kantin-tab";
         btn.dataset.id = k.id;

@@ -26,7 +26,10 @@ export async function handleLogin(req,res) {
     delete user.password;
     return res.json({success:true,message:'Login berhasil.',user});
   } catch(e) {
-    console.error('Login error:',e);
-    return res.status(500).json({success:false,message:'Terjadi kesalahan server.'});
+    console.error('Login error:',e.message, e.stack);
+    const msg = process.env.NODE_ENV === 'production'
+      ? 'Terjadi kesalahan server. Coba beberapa saat lagi.'
+      : e.message;
+    return res.status(500).json({success:false,message:msg});
   }
 }

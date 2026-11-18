@@ -82,6 +82,13 @@ app.get('/api/health', async (req,res,next)=>{
   try { await db.ping(); res.json({success:true,status:'ok',database:'connected'}); }
   catch(e){ next(e); }
 });
+// Cek apakah env vars sudah di-set (tidak expose nilai, hanya status)
+app.get('/api/debug-env', (req,res)=>{
+  const vars = ['DATABASE_URL','JWT_SECRET','MIDTRANS_SERVER_KEY','MIDTRANS_CLIENT_KEY','NODE_ENV','FRONTEND_ORIGIN'];
+  const status = {};
+  vars.forEach(v => { status[v] = process.env[v] ? '✅ set' : '❌ MISSING'; });
+  res.json({ status });
+});
 
 app.use('/api/auth', authRoutes);
 app.use('/api/payment', paymentRoutes);
@@ -113,7 +120,7 @@ if (process.env.NODE_ENV !== 'production') {
 }
 app.use((req,res)=>res.status(404).json({success:false,message:'Endpoint tidak ditemukan.'}));
 app.use((err,req,res,next)=>{
-  console.error('API error:',err.message);
+  console.error('API error:', err.message, err.stack);
   res.status(500).json({success:false,message:process.env.NODE_ENV==='production'?'Terjadi kesalahan server.':err.message});
 });
 if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
