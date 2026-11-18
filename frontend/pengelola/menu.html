@@ -17,6 +17,7 @@
       border: 1px solid var(--border); border-radius: 6px;
       font-size: 13px; text-align: center;
     }
+    #menuTable td, #menuTable th { vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -299,13 +300,17 @@ function renderTable() {
         </div>
       </td>
       <td><span class="badge ${m.is_available?'badge-siap':'badge-dibatalkan'}">${m.is_available?'Tersedia':'Nonaktif'}</span></td>
-      <td style="display:flex;gap:6px;flex-wrap:wrap">
-        <button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
-        <button class="btn btn-${m.is_available?'danger':'primary'} btn-sm" onclick="toggleAvail(${m.id},${m.is_available})">
-          ${m.is_available?'Nonaktif':'Aktifkan'}
-        </button>
-        <button class="btn btn-danger btn-sm" onclick="openDelete(${m.id},'${m.nama.replace(/'/g,"\\'")}')">🗑</button>
-        ${m.total_ulasan > 0 ? `<button class="btn btn-outline btn-sm" style="color:var(--accent);border-color:var(--accent)" onclick="lihatUlasan(${m.id},'${m.nama.replace(/'/g,"\\'")}')">⭐ Ulasan (${m.total_ulasan})</button>` : ''}
+      <td>
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g,"&#39;")})'>Edit</button>
+            <button class="btn btn-${m.is_available?'danger':'primary'} btn-sm" onclick="toggleAvail(${m.id},${m.is_available})">
+              ${m.is_available?'Nonaktif':'Aktifkan'}
+            </button>
+            <button class="btn btn-danger btn-sm" onclick="openDelete(${m.id},'${m.nama.replace(/'/g,"\\'")}')">🗑</button>
+          </div>
+          ${m.total_ulasan > 0 ? `<button class="btn btn-outline btn-sm" style="color:var(--accent);border-color:var(--accent)" onclick="lihatUlasan(${m.id},'${m.nama.replace(/'/g,"\\'")}')">⭐ Ulasan (${m.total_ulasan})</button>` : ''}
+        </div>
       </td>
     </tr>`;
   }).join("");
