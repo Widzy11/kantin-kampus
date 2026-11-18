@@ -106,7 +106,7 @@
 
   const res  = await fetch(`/api/dashboard/stats.php?user_id=${user.id}&role=admin`, {
     headers: authHeaders(),
-    credentials: "same-origin"
+    credentials: "include"
   });
   const data = await res.json();
   if (!data.success) return;

@@ -125,7 +125,7 @@ let kantinStats  = {}; // { kantinId: { total_pesanan, total_pendapatan } }
   setActiveNav("nav-kantin");
 
   // Load daftar pengelola untuk dropdown
-  const ures  = await fetch("/api/users/index.php", { credentials: "same-origin" });
+  const ures  = await fetch("/api/users/index.php", { credentials: "include" });
   const udata = await ures.json();
   allPengelola = (udata.data || []).filter(u => u.role === "pengelola");
 
@@ -139,7 +139,7 @@ let kantinStats  = {}; // { kantinId: { total_pesanan, total_pendapatan } }
 })();
 
 async function loadKantin() {
-  const res  = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const res  = await fetch("/api/kantin/index.php", { credentials: "include" });
   const data = await res.json();
   allKantin  = data.data || [];
   renderTable();
@@ -148,7 +148,7 @@ async function loadKantin() {
 async function loadKantinStats() {
   // Ambil semua pesanan untuk hitung stat per kantin
   try {
-    const res  = await fetch("/api/pesanan/index.php", { credentials: "same-origin" });
+    const res  = await fetch("/api/pesanan/index.php", { credentials: "include" });
     const data = await res.json();
     const pesanan = data.data || [];
 
@@ -257,7 +257,7 @@ async function saveKantin() {
 
     const res  = await fetch(url, {
       method, headers: { "Content-Type": "application/json" },
-      credentials: "same-origin", body
+      credentials: "include", body
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
@@ -274,7 +274,7 @@ async function toggleOpen(id, currentOpen) {
   const res  = await fetch(`/api/kantin/index.php?id=${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({ is_open: currentOpen ? 0 : 1 })
   });
   const data = await res.json();

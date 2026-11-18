@@ -186,7 +186,7 @@ const _prevStatusMap = new Map();
 async function loadData(user) {
   if (user) _currentUser = user;
   const res  = await fetch(`/api/pesanan/index.php`, {
-    headers: authHeaders(), credentials: "same-origin"
+    headers: authHeaders(), credentials: "include"
   });
   const data = await res.json();
   const prev = allData.map(p => p.status + p.payment_status).join(",");
@@ -370,7 +370,7 @@ async function konfirmasiBatal() {
     const res = await fetch(`/api/pesanan/index.php?id=${batalTargetId}`, {
       method: "DELETE",
       headers: authHeaders(),
-      credentials: "same-origin"
+      credentials: "include"
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
@@ -409,7 +409,7 @@ async function syncPaymentStatus(kodePesanan) {
     const res = await fetch(`/api/payment/sync.php?kode_pesanan=${kodePesanan}`, {
       method: "GET",
       headers: authHeaders(),
-      credentials: "same-origin"
+      credentials: "include"
     });
     return await res.json();
   } catch (e) {
@@ -425,7 +425,7 @@ async function bayarPesanan(pesananId) {
     const res = await fetch("/api/payment/charge.php", {
       method: "POST",
       headers: authHeaders(),
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ pesanan_id: pesananId })
     });
     const data = await res.json();
@@ -437,7 +437,7 @@ async function bayarPesanan(pesananId) {
     let kodePesanan = null;
     try {
       const detailRes = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
-        headers: authHeaders(), credentials: "same-origin"
+        headers: authHeaders(), credentials: "include"
       });
       const detailData = await detailRes.json();
       if (detailData.success) kodePesanan = detailData.data.kode_pesanan;
@@ -482,7 +482,7 @@ async function showDetail(id) {
   document.getElementById("detailBody").innerHTML = "<p style='text-align:center;padding:20px'>Memuat...</p>";
   const res  = await fetch(`/api/pesanan/index.php?id=${id}`, {
     headers: authHeaders(),
-    credentials: "same-origin"
+    credentials: "include"
   });
   const data = await res.json();
   if (!data.success) { document.getElementById("detailBody").innerHTML = "<p>Gagal memuat.</p>"; return; }
@@ -598,7 +598,7 @@ async function bukaUlasan(pesananId) {
   document.getElementById("ulasanItems").innerHTML = "<p style='text-align:center;padding:20px;color:var(--text-muted)'>Memuat...</p>";
 
   const res  = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
-    headers: authHeaders(), credentials: "same-origin"
+    headers: authHeaders(), credentials: "include"
   });
   const data = await res.json();
   if (!data.success) return;
@@ -665,7 +665,7 @@ async function submitUlasan() {
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
   try {
     const res  = await fetch("/api/ulasan/index.php", {
-      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      method: "POST", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({ pesanan_id: ulasanPesananId, ulasan: items })
     });
     const data = await res.json();
@@ -686,7 +686,7 @@ async function konfirmasiSelesai(pesananId) {
   if (!confirm("Konfirmasi bahwa pesanan sudah kamu ambil?")) return;
   try {
     const res  = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
-      method: "PUT", headers: authHeaders(), credentials: "same-origin",
+      method: "PUT", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({ status: "selesai" })
     });
     const data = await res.json();
@@ -717,7 +717,7 @@ function showQR(kodePesanan) {
 async function pesanLagi(pesananId) {
   try {
     const res  = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
-      headers: authHeaders(), credentials: "same-origin"
+      headers: authHeaders(), credentials: "include"
     });
     const data = await res.json();
     if (!data.success) return;

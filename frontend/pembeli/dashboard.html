@@ -258,7 +258,7 @@ document.addEventListener("click", function(e) {
 
   // Load stats
   const res  = await fetch(`/api/dashboard/stats.php?user_id=${user.id}&role=pembeli`, {
-    headers: authHeaders(), credentials: "same-origin"
+    headers: authHeaders(), credentials: "include"
   });
   const data = await res.json();
   if (!data.success) return;

@@ -29,7 +29,7 @@ async function requireLogin(expectedRole = null) {
 
   try {
     const res = await fetch(`${API_BASE}/auth/me.php`, {
-      credentials: "same-origin",
+      credentials: "include",
       headers: {}
     });
     const data = await res.json();
@@ -75,7 +75,7 @@ function statusBadge(status) {
 /** Logout */
 async function logout() {
   localStorage.removeItem("kantin_user");
-  await fetch(`${API_BASE}/auth/logout.php`, { credentials: "same-origin" });
+  await fetch(`${API_BASE}/auth/logout.php`, { credentials: "include" });
   window.location.href = "../login.html";
 }
 
@@ -160,7 +160,7 @@ function _updateNotifBadge(count) {
 
 async function _fetchNotif() {
   try {
-    const res  = await fetch("/api/notifikasi/index.php", { credentials: "same-origin" });
+    const res  = await fetch("/api/notifikasi/index.php", { credentials: "include" });
     const data = await res.json();
     _updateNotifBadge(data.unread || 0);
   } catch {}

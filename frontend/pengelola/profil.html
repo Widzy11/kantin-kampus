@@ -136,7 +136,7 @@ async function saveProfile() {
   alertEl.className = "alert";
   try {
     const res  = await fetch("/api/users/profile.php", {
-      method:"PUT", headers:{"Content-Type":"application/json"}, credentials:"same-origin",
+      method:"PUT", headers:{"Content-Type":"application/json"}, credentials: "include",
       body: JSON.stringify({ nama, email })
     });
     const data = await res.json();
@@ -159,7 +159,7 @@ async function savePassword() {
   alertEl.className = "alert";
   try {
     const res  = await fetch("/api/users/profile.php", {
-      method:"PUT", headers:{"Content-Type":"application/json"}, credentials:"same-origin",
+      method:"PUT", headers:{"Content-Type":"application/json"}, credentials: "include",
       body: JSON.stringify({ password: np, otp })
     });
     const data = await res.json();
@@ -179,7 +179,7 @@ async function kirimOtp(resend = false) {
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spinner" style="border-color:rgba(0,0,0,.2);border-top-color:var(--primary)"></span> Mengirim...'; }
   alertEl.className = "alert";
   try {
-    const res  = await fetch("/api/auth/request-otp.php", { method:"POST", headers:authHeaders(), credentials:"same-origin" });
+    const res  = await fetch("/api/auth/request-otp.php", { method:"POST", headers:authHeaders(), credentials: "include" });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     document.getElementById("otpStep1").style.display = "none";

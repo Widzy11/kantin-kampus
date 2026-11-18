@@ -178,7 +178,7 @@ let kantinList = [];
   initSidebar();
   setActiveNav("nav-kantin-profil");
 
-  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kr = await fetch("/api/kantin/index.php", { credentials: "include" });
   const kd = await kr.json();
   kantinList = kd.data || [];
 
@@ -243,7 +243,7 @@ async function toggleStatus(isOpen) {
   if (!kantinId) return;
   updateStatusBadge(isOpen);
   const res  = await fetch(`/api/kantin/index.php?id=${kantinId}`, {
-    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    method: "PUT", headers: authHeaders(), credentials: "include",
     body: JSON.stringify({ is_open: isOpen ? 1 : 0 })
   });
   const data = await res.json();
@@ -268,7 +268,7 @@ async function saveKantin() {
 
   try {
     const res  = await fetch(`/api/kantin/index.php?id=${kantinId}`, {
-      method: "PUT", headers: authHeaders(), credentials: "same-origin",
+      method: "PUT", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({ nama, deskripsi: deskripsi || null, lokasi: lokasi || null, foto: foto || null })
     });
     const data = await res.json();
@@ -290,12 +290,12 @@ async function saveKantin() {
 async function loadStats() {
   if (!kantinId) return;
   try {
-    const res  = await fetch(`/api/menu/index.php?kantin_id=${kantinId}`, { credentials: "same-origin" });
+    const res  = await fetch(`/api/menu/index.php?kantin_id=${kantinId}`, { credentials: "include" });
     const data = await res.json();
     document.getElementById("statMenu").textContent = (data.data || []).length;
   } catch {}
   try {
-    const res  = await fetch(`/api/pesanan/index.php?role=pengelola`, { headers: authHeaders(), credentials: "same-origin" });
+    const res  = await fetch(`/api/pesanan/index.php?role=pengelola`, { headers: authHeaders(), credentials: "include" });
     const data = await res.json();
     const count = (data.data || []).filter(p => String(p.kantin_id) === String(kantinId)).length;
     document.getElementById("statPesanan").textContent = count;

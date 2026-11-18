@@ -467,7 +467,7 @@ const REFRESH_MS  = 5000;
 async function loadTracking() {
   try {
     const res  = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
-      headers: authHeaders(), credentials: "same-origin"
+      headers: authHeaders(), credentials: "include"
     });
     const data = await res.json();
     if (!data.success || !data.data) { showError(); return; }
@@ -743,7 +743,7 @@ async function konfirmasiSelesai() {
   btn.innerHTML = '<span class="spinner"></span> Memproses...';
   try {
     const res  = await fetch(`/api/pesanan/index.php?id=${pesananData.id}`, {
-      method: "PUT", headers: authHeaders(), credentials: "same-origin",
+      method: "PUT", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({ status: "selesai" })
     });
     const data = await res.json();
@@ -764,7 +764,7 @@ async function bayarPesanan(id) {
   try {
     showToast("Menyiapkan pembayaran...");
     const res  = await fetch("/api/payment/charge.php", {
-      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      method: "POST", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({ pesanan_id: id })
     });
     const data = await res.json();
@@ -800,7 +800,7 @@ async function bayarPesanan(id) {
 async function syncPaymentStatus(kodePesanan) {
   try {
     const res = await fetch(`/api/payment/sync.php?kode_pesanan=${kodePesanan}`, {
-      method: "GET", headers: authHeaders(), credentials: "same-origin"
+      method: "GET", headers: authHeaders(), credentials: "include"
     });
     return await res.json();
   } catch { return null; }
@@ -826,7 +826,7 @@ async function bukaUlasan(pesananIdArg) {
     "<p style='text-align:center;padding:20px;color:var(--text-muted)'>Memuat...</p>";
 
   const res  = await fetch(`/api/pesanan/index.php?id=${pesananIdArg}`, {
-    headers: authHeaders(), credentials: "same-origin"
+    headers: authHeaders(), credentials: "include"
   });
   const data = await res.json();
   if (!data.success) return;
@@ -891,7 +891,7 @@ async function submitUlasan() {
   btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
   try {
     const res  = await fetch("/api/ulasan/index.php", {
-      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      method: "POST", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({ pesanan_id: ulasanPesananId, ulasan: items })
     });
     const data = await res.json();

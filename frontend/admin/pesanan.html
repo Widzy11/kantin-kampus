@@ -129,7 +129,7 @@ let currentStatus = "";
 })();
 
 async function loadPesanan() {
-  const res  = await fetch("/api/pesanan/index.php", { credentials: "same-origin" });
+  const res  = await fetch("/api/pesanan/index.php", { credentials: "include" });
   const data = await res.json();
   allPesanan = data.data || [];
   populateKantinFilter();
@@ -223,7 +223,7 @@ async function showDetail(id) {
   document.getElementById("detailBody").innerHTML = "<p style='text-align:center;padding:20px'>Memuat...</p>";
   document.getElementById("detailFooter").innerHTML = "";
 
-  const res  = await fetch(`/api/pesanan/index.php?id=${id}`, { credentials: "same-origin" });
+  const res  = await fetch(`/api/pesanan/index.php?id=${id}`, { credentials: "include" });
   const data = await res.json();
   if (!data.success) {
     document.getElementById("detailBody").innerHTML = "<p style='color:var(--danger);padding:16px'>Gagal memuat detail.</p>";
@@ -271,7 +271,7 @@ async function updateStatus(id, status) {
   const res  = await fetch(`/api/pesanan/index.php?id=${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({ status })
   });
   const data = await res.json();

@@ -64,7 +64,7 @@ async function loadNotif() {
   try {
     const res  = await fetch(`/api/notifikasi/index.php?user_id=${currentUser.id}`, {
       headers: authHeaders(),
-      credentials: "same-origin"
+      credentials: "include"
     });
     const data = await res.json();
     const list = document.getElementById("notifList");
@@ -95,7 +95,7 @@ async function loadNotif() {
 
 async function markAllRead() {
   await fetch(`/api/notifikasi/index.php?user_id=${currentUser?.id}`, {
-    method:"PUT", headers: authHeaders(), credentials:"same-origin"
+    method:"PUT", headers: authHeaders(), credentials: "include"
   });
   showToast("Semua notifikasi ditandai dibaca.");
   await loadNotif();

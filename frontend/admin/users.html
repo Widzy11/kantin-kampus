@@ -1,4 +1,4 @@
-ï»¿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -13,26 +13,26 @@
     <div class="sidebar-brand"><div class="brand-icon">K</div><span>Kantin<span class="brand-light">Kampus</span></span></div>
     <nav class="sidebar-nav">
       <div class="nav-section-label">Admin Panel</div>
-      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">â‰¡Æ’Ã…Ã¡</span> Beranda</a>
-      <a class="nav-item" id="nav-pesanan"   href="pesanan.html"><span class="icon">â‰¡Æ’Ã´Âª</span> Semua Pesanan</a>
-      <a class="nav-item" id="nav-users"     href="users.html"><span class="icon">â‰¡Æ’Ã¦Ã‘</span> Kelola Pengguna</a>
-      <a class="nav-item" id="nav-kantin"    href="kantin.html"><span class="icon">â‰¡Æ’Ã…Â¬</span> Kelola Kantin</a>
-      <a class="nav-item" id="nav-profil"    href="profil.html"><span class="icon">â‰¡Æ’Ã¦Ã±</span> Profil Saya</a>
+      <a class="nav-item" id="nav-dashboard" href="dashboard.html"><span class="icon">=ƒÅá</span> Beranda</a>
+      <a class="nav-item" id="nav-pesanan"   href="pesanan.html"><span class="icon">=ƒôª</span> Semua Pesanan</a>
+      <a class="nav-item" id="nav-users"     href="users.html"><span class="icon">=ƒæÑ</span> Kelola Pengguna</a>
+      <a class="nav-item" id="nav-kantin"    href="kantin.html"><span class="icon">=ƒÅ¬</span> Kelola Kantin</a>
+      <a class="nav-item" id="nav-profil"    href="profil.html"><span class="icon">=ƒæñ</span> Profil Saya</a>
     </nav>
     <div class="sidebar-footer">
       <div class="nav-item" style="flex-direction:column;align-items:flex-start;gap:2px;cursor:default">
-        <span style="font-size:13px;font-weight:700" id="userName">Î“Ã‡Ã¶</span>
-        <span style="font-size:11px;color:var(--text-muted)" id="userRole">Î“Ã‡Ã¶</span>
+        <span style="font-size:13px;font-weight:700" id="userName">GÇö</span>
+        <span style="font-size:11px;color:var(--text-muted)" id="userRole">GÇö</span>
       </div>
       <button class="nav-item" onclick="logout()" style="width:100%;border:none;background:none;text-align:left;color:var(--danger)">
-        <span class="icon">â‰¡Æ’ÃœÂ¬</span> Keluar
+        <span class="icon">=ƒÜ¬</span> Keluar
       </button>
     </div>
   </aside>
 
   <div class="main-content">
     <header class="topbar">
-      <button class="hamburger" id="hamburgerBtn">Î“Ã¿â–‘</button>
+      <button class="hamburger" id="hamburgerBtn">Gÿ¦</button>
       <span class="topbar-title">Kelola Pengguna</span>
       <div class="topbar-actions">
         <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Tambah User</button>
@@ -42,7 +42,7 @@
     <div class="page-body">
       <!-- Filter & Search -->
       <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px">
-        <input class="form-control" id="searchInput" placeholder="â‰¡Æ’Ã¶Ã¬  Cari nama / email..." style="max-width:280px" oninput="renderTable()">
+        <input class="form-control" id="searchInput" placeholder="=ƒöì  Cari nama / email..." style="max-width:280px" oninput="renderTable()">
         <select class="form-control" id="roleFilter" style="max-width:160px" onchange="renderTable()">
           <option value="">Semua Role</option>
           <option value="pembeli">Pembeli</option>
@@ -81,7 +81,7 @@
   <div class="modal">
     <div class="modal-header">
       <span class="modal-title">Tambah User Baru</span>
-      <button class="modal-close" onclick="closeAddModal()">Î“Â£Ã²</button>
+      <button class="modal-close" onclick="closeAddModal()">G£ò</button>
     </div>
     <div class="modal-body">
       <div class="form-group">
@@ -131,7 +131,7 @@
   <div class="modal">
     <div class="modal-header">
       <span class="modal-title">Edit Pengguna</span>
-      <button class="modal-close" onclick="closeEdit()">Î“Â£Ã²</button>
+      <button class="modal-close" onclick="closeEdit()">G£ò</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="editUserId">
@@ -174,7 +174,7 @@
   <div class="modal" style="max-width:380px">
     <div class="modal-header">
       <span class="modal-title">Hapus Pengguna</span>
-      <button class="modal-close" onclick="closeDelete()">Î“Â£Ã²</button>
+      <button class="modal-close" onclick="closeDelete()">G£ò</button>
     </div>
     <div class="modal-body">
       <p style="font-size:14px">Yakin ingin menghapus pengguna <strong id="deleteUserName"></strong>? Tindakan ini tidak dapat dibatalkan.</p>
@@ -188,11 +188,11 @@
 
 <!-- Bottom Navbar (mobile) -->
 <nav class="bottom-nav">
-  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">â‰¡Æ’Ã…Ã¡</span><span class="bn-label">Beranda</span></a>
-  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">â‰¡Æ’Ã´Âª</span><span class="bn-label">Pesanan</span></a>
-  <a class="bottom-nav-item active" href="users.html"><span class="bn-icon">â‰¡Æ’Ã¦Ã‘</span><span class="bn-label">Users</span></a>
-  <a class="bottom-nav-item" href="kantin.html"><span class="bn-icon">â‰¡Æ’Ã…Â¬</span><span class="bn-label">Kantin</span></a>
-  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">â‰¡Æ’Ã¦Ã±</span><span class="bn-label">Profil</span></a>
+  <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">=ƒÅá</span><span class="bn-label">Beranda</span></a>
+  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">=ƒôª</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item active" href="users.html"><span class="bn-icon">=ƒæÑ</span><span class="bn-label">Users</span></a>
+  <a class="bottom-nav-item" href="kantin.html"><span class="bn-icon">=ƒÅ¬</span><span class="bn-label">Kantin</span></a>
+  <a class="bottom-nav-item" href="profil.html"><span class="bn-icon">=ƒæñ</span><span class="bn-label">Profil</span></a>
 </nav>
 
 <script src="../assets/js/app.js"></script>
@@ -210,7 +210,7 @@ let deleteTargetId = null;
 })();
 
 async function loadUsers() {
-  const res  = await fetch("/api/users/index.php", { credentials: "same-origin" });
+  const res  = await fetch("/api/users/index.php", { credentials: "include" });
   const data = await res.json();
   allUsers   = data.data || [];
   renderTable();
@@ -240,9 +240,9 @@ function renderTable() {
         </div>
       </td>
       <td style="font-size:13px">${u.email}</td>
-      <td style="font-size:13px;color:var(--text-muted)">${u.nim || 'Î“Ã‡Ã¶'}</td>
+      <td style="font-size:13px;color:var(--text-muted)">${u.nim || 'GÇö'}</td>
       <td><span class="badge badge-${u.role}">${u.role}</span></td>
-      <td style="font-size:12px;color:var(--text-muted)">${u.buyer_type || 'Î“Ã‡Ã¶'}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${u.buyer_type || 'GÇö'}</td>
       <td>
         <span class="badge" style="background:${u.is_active ? 'var(--success-light)' : 'var(--danger-light)'};color:${u.is_active ? 'var(--success)' : 'var(--danger)'}">
           ${u.is_active ? 'Aktif' : 'Nonaktif'}
@@ -256,7 +256,7 @@ function renderTable() {
   `).join("");
 }
 
-// Î“Ã¶Ã‡Î“Ã¶Ã‡ Add User Î“Ã¶Ã‡Î“Ã¶Ã‡
+// GöÇGöÇ Add User GöÇGöÇ
 function openAddModal() {
   document.getElementById("addNama").value     = "";
   document.getElementById("addEmail").value    = "";
@@ -300,7 +300,7 @@ async function createUser() {
     const res  = await fetch("/api/users/index.php", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ nama, email, nim: nim || undefined, password, role, buyer_type })
     });
     const data = await res.json();
@@ -314,7 +314,7 @@ async function createUser() {
   }
 }
 
-// Î“Ã¶Ã‡Î“Ã¶Ã‡ Edit User Î“Ã¶Ã‡Î“Ã¶Ã‡
+// GöÇGöÇ Edit User GöÇGöÇ
 function openEdit(id) {
   const u = allUsers.find(u => String(u.id) === String(id));
   if (!u) return;
@@ -347,7 +347,7 @@ async function saveUser() {
     const res  = await fetch(`/api/users/index.php?id=${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ nama, email, role, is_active })
     });
     const data = await res.json();
@@ -361,7 +361,7 @@ async function saveUser() {
   }
 }
 
-// Î“Ã¶Ã‡Î“Ã¶Ã‡ Delete User Î“Ã¶Ã‡Î“Ã¶Ã‡
+// GöÇGöÇ Delete User GöÇGöÇ
 function openDelete(id, nama) {
   deleteTargetId = id;
   document.getElementById("deleteUserName").textContent = nama;
@@ -373,7 +373,7 @@ async function confirmDelete() {
   if (!deleteTargetId) return;
   try {
     const res  = await fetch(`/api/users/index.php?id=${deleteTargetId}`, {
-      method: "DELETE", credentials: "same-origin"
+      method: "DELETE", credentials: "include"
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);

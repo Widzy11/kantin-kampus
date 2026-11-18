@@ -168,7 +168,7 @@ let jadwal   = [];
   setInterval(updateWaktu, 1000);
 
   // Ambil semua kantin milik pengelola
-  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kr = await fetch("/api/kantin/index.php", { credentials: "include" });
   const kd = await kr.json();
   const kantinList = kd.data || [];
   if (!kantinList.length) {
@@ -198,7 +198,7 @@ let jadwal   = [];
 function gantiKantinJam(id) {
   kantinId = Number(id);
   // Update toggle sesuai kantin yang dipilih
-  const kr2 = fetch("/api/kantin/index.php", { credentials: "same-origin" })
+  const kr2 = fetch("/api/kantin/index.php", { credentials: "include" })
     .then(r => r.json())
     .then(kd => {
       const k = (kd.data || []).find(x => x.id == id);
@@ -230,7 +230,7 @@ async function toggleManual(isOpen) {
   updateStatusBuka(isOpen);
   await fetch(`/api/kantin/index.php?id=${kantinId}`, {
     method: "PUT", headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: "include",
     body: JSON.stringify({ is_open: isOpen ? 1 : 0 })
   });
   showToast(isOpen ? "Kantin dibuka." : "Kantin ditutup.");
@@ -300,7 +300,7 @@ async function saveJadwal() {
   try {
     const res  = await fetch("/api/jam/index.php", {
       method: "PUT", headers: { "Content-Type": "application/json" },
-      credentials: "same-origin",
+      credentials: "include",
       body: JSON.stringify({ kantin_id: kantinId, jadwal: updated })
     });
     const data = await res.json();

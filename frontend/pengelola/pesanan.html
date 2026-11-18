@@ -194,7 +194,7 @@ function startPesananOrderPolling() {
 async function doPoll() {
   try {
     const res  = await fetch(`/api/pesanan/index.php?user_id=${currentUser.id}&role=pengelola`, {
-      headers: authHeaders(), credentials: "same-origin"
+      headers: authHeaders(), credentials: "include"
     });
     const data = await res.json();
     const latest = data.data || [];
@@ -280,7 +280,7 @@ function renderRevenueSummary() {
   setActiveNav("nav-pesanan");
 
   // Load daftar kantin untuk selector
-  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kr = await fetch("/api/kantin/index.php", { credentials: "include" });
   const kd = await kr.json();
   const kantinList = kd.data || [];
   if (kantinList.length > 1) {
@@ -304,7 +304,7 @@ function gantiKantinPesanan(id) {
 async function loadPesanan() {
   const res  = await fetch(`/api/pesanan/index.php?user_id=${currentUser.id}&role=pengelola`, {
     headers: authHeaders(),
-    credentials:"same-origin"
+    credentials: "include"
   });
   const data = await res.json();
   allPesanan = data.data || [];
@@ -407,7 +407,7 @@ async function showDetail(id) {
 
   const res  = await fetch(`/api/pesanan/index.php?id=${id}`, {
     headers: authHeaders(),
-    credentials:"same-origin"
+    credentials: "include"
   });
   const data = await res.json();
   if (!data.success) { document.getElementById("detailBody").innerHTML = "<p>Gagal memuat.</p>"; return; }
@@ -466,7 +466,7 @@ async function updateStatus(id, status, withEta = false) {
   }
   const res  = await fetch(`/api/pesanan/index.php?id=${id}`, {
     method:"PUT", headers: authHeaders(),
-    credentials:"same-origin", body:JSON.stringify(payload)
+    credentials: "include", body:JSON.stringify(payload)
   });
   const data = await res.json();
   if (data.success) {
@@ -570,7 +570,7 @@ async function prosesQR(kodePesanan) {
   try {
     // Cari pesanan berdasarkan kode
     const res  = await fetch(`/api/pesanan/index.php`, {
-      headers: authHeaders(), credentials: "same-origin"
+      headers: authHeaders(), credentials: "include"
     });
     const data = await res.json();
     const pesanan = (data.data || []).find(p =>
@@ -644,7 +644,7 @@ async function prosesQR(kodePesanan) {
 
 async function konfirmasiDariQR(pesananId, status) {
   const res  = await fetch(`/api/pesanan/index.php?id=${pesananId}`, {
-    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    method: "PUT", headers: authHeaders(), credentials: "include",
     body: JSON.stringify({ status })
   });
   const data = await res.json();

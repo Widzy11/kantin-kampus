@@ -21,9 +21,14 @@ import favoritRoutes from './api/favorit.js';
 if (process.env.NODE_ENV === 'production') {
   const missing = ['DATABASE_URL','JWT_SECRET','MIDTRANS_SERVER_KEY','MIDTRANS_CLIENT_KEY']
     .filter(key => !String(process.env[key] || '').trim());
-  if (missing.length) throw new Error(`Environment production belum lengkap: ${missing.join(', ')}`);
-  if (String(process.env.JWT_SECRET).length < 32) throw new Error('JWT_SECRET harus minimal 32 karakter.');
-  if (String(process.env.DB_SSL || 'true').toLowerCase() !== 'true') throw new Error('DB_SSL=true wajib untuk Supabase production.');
+  if (missing.length) {
+    console.error(`[STARTUP] Environment production belum lengkap: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  if (String(process.env.JWT_SECRET).length < 32) {
+    console.error('[STARTUP] JWT_SECRET harus minimal 32 karakter.');
+    process.exit(1);
+  }
 }
 
 const app = express();
@@ -48,6 +53,20 @@ if (process.env.NODE_ENV !== 'production') {
     methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
     allowedHeaders:['Content-Type','Authorization']
   }));
+} else {
+  // Production: izinkan origin dari env FRONTEND_ORIGIN
+  const allowedOrigins = (process.env.FRONTEND_ORIGIN || '')
+    .split(',').map(x=>x.trim()).filter(Boolean);
+  app.use(cors({
+    origin(origin, callback) {
+      if (!origin || !allowedOrigins.length || allowedOrigins.includes(origin)) return callback(null,true);
+      return callback(new Error('Origin tidak diizinkan oleh CORS.'));
+    },
+    credentials:true,
+    methods:['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
+    allowedHeaders:['Content-Type','Authorization']
+  }));
+  app.options('*', cors());
 }
 app.use((req, res, next) => {
   // Bypass JSON/urlencoded parsing for multipart upload endpoints

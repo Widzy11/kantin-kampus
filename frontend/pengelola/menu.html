@@ -193,7 +193,7 @@ let deleteTarget = null;
   setActiveNav("nav-menu");
 
   // Ambil semua kantin milik pengelola ini
-  const kr = await fetch("/api/kantin/index.php", { credentials: "same-origin" });
+  const kr = await fetch("/api/kantin/index.php", { credentials: "include" });
   const kd = await kr.json();
   const kantinList = kd.data || [];
 
@@ -233,7 +233,7 @@ function gantiKantin(id) {
 
 async function loadMenu() {
   if (!kantinId) return;
-  const res   = await fetch(`/api/menu/index.php?kantin_id=${kantinId}`, { credentials: "same-origin" });
+  const res   = await fetch(`/api/menu/index.php?kantin_id=${kantinId}`, { credentials: "include" });
   const data  = await res.json();
   allMenus    = data.data || [];
 
@@ -413,7 +413,7 @@ async function handleFotoUpload(input) {
 
     const res  = await fetch("/api/menu/upload.php", {
       method: "POST",
-      credentials: "same-origin",
+      credentials: "include",
       body: formData
       // Tidak set Content-Type — browser otomatis set multipart dengan boundary
     });
@@ -465,7 +465,7 @@ async function saveMenu() {
       method = "POST";
       body = JSON.stringify({ kantin_id: kantinId, nama, harga, stok, kategori_id, deskripsi, foto, is_available });
     }
-    const res  = await fetch(url, { method, headers: authHeaders(), credentials: "same-origin", body });
+    const res  = await fetch(url, { method, headers: authHeaders(), credentials: "include", body });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     showToast(id ? "Menu berhasil diupdate." : "Menu berhasil ditambahkan.");
@@ -485,7 +485,7 @@ async function updateStok(id, newStok) {
   const m = allMenus.find(x => x.id == id);
   if (!m) return;
   const res = await fetch(`/api/menu/index.php?id=${id}`, {
-    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    method: "PUT", headers: authHeaders(), credentials: "include",
     body: JSON.stringify({ kantin_id: kantinId, nama: m.nama, harga: m.harga, stok, kategori_id: m.kategori_id, is_available: m.is_available })
   });
   const data = await res.json();
@@ -498,7 +498,7 @@ async function toggleAvail(id, current) {
   const m = allMenus.find(x => x.id == id);
   if (!m) return;
   const res = await fetch(`/api/menu/index.php?id=${id}`, {
-    method: "PUT", headers: authHeaders(), credentials: "same-origin",
+    method: "PUT", headers: authHeaders(), credentials: "include",
     body: JSON.stringify({ kantin_id: kantinId, nama: m.nama, harga: m.harga, stok: m.stok, kategori_id: m.kategori_id, is_available: current ? 0 : 1 })
   });
   const data = await res.json();
@@ -577,7 +577,7 @@ async function confirmDelete() {
   if (!deleteTarget) return;
   document.getElementById("deleteModal").classList.remove("show");
   const res  = await fetch(`/api/menu/index.php?id=${deleteTarget}`, {
-    method: "DELETE", headers: authHeaders(), credentials: "same-origin"
+    method: "DELETE", headers: authHeaders(), credentials: "include"
   });
   const data = await res.json();
   if (data.success) { showToast("Menu berhasil dihapus."); await loadMenu(); }

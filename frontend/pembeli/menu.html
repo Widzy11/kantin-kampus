@@ -286,7 +286,7 @@ async function syncPaymentStatus(kodePesanan) {
     await fetch(`/api/payment/sync.php?kode_pesanan=${kodePesanan}`, {
       method: "GET",
       headers: authHeaders(),
-      credentials: "same-origin"
+      credentials: "include"
     });
   } catch (e) {
     // Gagal sync tidak perlu blokir alur utama
@@ -737,7 +737,7 @@ async function submitOrder() {
     };
     const res  = await fetch("/api/pesanan/index.php", {
       method:"POST", headers: authHeaders(),
-      credentials:"same-origin", body:JSON.stringify(payload)
+      credentials: "include", body:JSON.stringify(payload)
     });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
@@ -754,7 +754,7 @@ async function submitOrder() {
     orderBtn.innerHTML = '<span class="spinner"></span> Menyiapkan pembayaran...';
     const chargeRes = await fetch("/api/payment/charge.php", {
       method:"POST", headers: authHeaders(),
-      credentials:"same-origin", body:JSON.stringify({ pesanan_id: pesananId })
+      credentials: "include", body:JSON.stringify({ pesanan_id: pesananId })
     });
     const chargeData = await chargeRes.json();
     if (!chargeData.success) {
@@ -816,7 +816,7 @@ async function submitOrder() {
 async function loadMenuRatingInfo() {
   try {
     const res  = await fetch("/api/ulasan/index.php?my_ratings=1", {
-      credentials: "same-origin", headers: authHeaders()
+      credentials: "include", headers: authHeaders()
     });
     const data = await res.json();
     menuRatingInfo = {};
@@ -886,7 +886,7 @@ async function submitRatingMenu() {
 
   try {
     const res  = await fetch("/api/ulasan/index.php", {
-      method: "POST", headers: authHeaders(), credentials: "same-origin",
+      method: "POST", headers: authHeaders(), credentials: "include",
       body: JSON.stringify({
         pesanan_id: pesananId,
         ulasan: [{ menu_id: menuId, rating, komentar }]

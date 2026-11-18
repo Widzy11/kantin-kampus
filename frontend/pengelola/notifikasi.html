@@ -56,7 +56,7 @@
   await loadNotif();
 })();
 async function loadNotif() {
-  const res  = await fetch("/api/notifikasi/index.php", { credentials:"same-origin" });
+  const res  = await fetch("/api/notifikasi/index.php", { credentials: "include" });
   const data = await res.json();
   const list = document.getElementById("notifList");
   if (!data.data?.length) {
@@ -80,7 +80,7 @@ async function loadNotif() {
   `).join("");
 }
 async function markAllRead() {
-  await fetch("/api/notifikasi/index.php", { method:"PUT", credentials:"same-origin" });
+  await fetch("/api/notifikasi/index.php", { method:"PUT", credentials: "include" });
   showToast("Semua notifikasi ditandai dibaca.");
   await loadNotif();
 }

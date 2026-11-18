@@ -3,13 +3,23 @@ import db from '../config/database.js';
 
 const cookieName = process.env.COOKIE_NAME || 'kantin_session';
 export function setSessionCookie(res, token) {
+  const isProd = process.env.NODE_ENV === 'production';
   res.cookie(cookieName, token, {
-    httpOnly: true, secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax', path: '/', maxAge: 8 * 60 * 60 * 1000
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/',
+    maxAge: 8 * 60 * 60 * 1000
   });
 }
 export function clearSessionCookie(res) {
-  res.clearCookie(cookieName, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/' });
+  const isProd = process.env.NODE_ENV === 'production';
+  res.clearCookie(cookieName, {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/'
+  });
 }
 export async function authenticate(req, res, next) {
   try {
