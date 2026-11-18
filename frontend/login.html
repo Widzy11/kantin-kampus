@@ -78,8 +78,15 @@
         pengelola: "pengelola/dashboard.html"
       };
       window.location.replace(dest[data.user.role] || "pembeli/dashboard.html");
+    } else {
+      // Token tidak valid, bersihkan
+      localStorage.removeItem("kantin_token");
+      localStorage.removeItem("kantin_user");
     }
-  } catch {}
+  } catch {
+    localStorage.removeItem("kantin_token");
+    localStorage.removeItem("kantin_user");
+  }
 })();
 </script>
 
