@@ -245,9 +245,12 @@ function renderTable() {
           ${u.is_active ? 'Aktif' : 'Nonaktif'}
         </span>
       </td>
-      <td style="display:flex;gap:6px">
-        <button class="btn btn-outline btn-sm" onclick="openEdit(${u.id})">Edit</button>
-        <button class="btn btn-danger btn-sm" onclick="openDelete(${u.id}, '${u.nama.replace(/'/g,"\\'")}')">Hapus</button>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="openEdit(${u.id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="openDelete(${u.id}, '${u.nama.replace(/'/g,"\\'")}')">Hapus</button>
+        </div>
+      </td>
       </td>
     </tr>
   `).join("");

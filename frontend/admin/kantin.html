@@ -191,11 +191,13 @@ function renderTable() {
           ${k.is_open ? 'Buka' : 'Tutup'}
         </span>
       </td>
-      <td style="display:flex;gap:6px">
-        <button class="btn btn-outline btn-sm" onclick="openEditModal(${k.id})">Edit</button>
-        <button class="btn btn-${k.is_open ? 'danger' : 'primary'} btn-sm" onclick="toggleOpen(${k.id}, ${k.is_open})">
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm" onclick="openEditModal(${k.id})">Edit</button>
+          <button class="btn btn-${k.is_open ? 'danger' : 'primary'} btn-sm" onclick="toggleOpen(${k.id}, ${k.is_open})">
           ${k.is_open ? 'Tutup' : 'Buka'}
-        </button>
+          </button>
+        </div>
       </td>
     </tr>
   `;
