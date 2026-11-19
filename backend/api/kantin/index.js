@@ -1,10 +1,33 @@
 import db from '../../config/database.js';
 
+// Hitung apakah kantin sekarang buka berdasarkan jadwal, kecuali di-override manual
+async function hitungIsOpen(kantinId, isOpenManual) {
+  try {
+    const now   = new Date();
+    const hari  = now.getDay();
+    const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    const [rows] = await db.execute(
+      'SELECT * FROM jam_operasional WHERE kantin_id = $1 AND hari = $2 LIMIT 1',
+      [kantinId, hari]
+    );
+    // Jika tidak ada jadwal sama sekali, gunakan nilai manual
+    if (!rows.length) return isOpenManual;
+    const jadwal = rows[0];
+    // Jika hari ini tidak aktif di jadwal, tutup
+    if (!jadwal.is_active) return 0;
+    // Cek apakah waktu sekarang dalam jam operasional
+    const jamBuka  = jadwal.jam_buka?.slice(0,5)  || '07:00';
+    const jamTutup = jadwal.jam_tutup?.slice(0,5) || '17:00';
+    return (waktu >= jamBuka && waktu < jamTutup) ? 1 : 0;
+  } catch {
+    return isOpenManual;
+  }
+}
+
 export async function handleKantin(req, res) {
   const method = req.method;
   try {
     if (method === 'GET') {
-      // Pengelola hanya lihat kantinnya sendiri
       const pengelola_id = req.user?.role === 'pengelola' ? req.user.id : req.query.pengelola_id;
       let sql = `SELECT k.*,
                    u.nama AS nama_pengelola,
@@ -14,10 +37,17 @@ export async function handleKantin(req, res) {
                  LEFT JOIN menu m ON m.kantin_id = k.id
                  WHERE 1=1`;
       const params = [];
-      if (pengelola_id) { sql += " AND k.pengelola_id = ?"; params.push(pengelola_id); }
+      if (pengelola_id) { sql += " AND k.pengelola_id = $1"; params.push(pengelola_id); }
       sql += " GROUP BY k.id, u.nama ORDER BY k.nama ASC";
       const [rows] = await db.execute(sql, params);
-      return res.json({ success: true, data: rows });
+
+      // Hitung is_open dinamis dari jadwal untuk setiap kantin
+      const result = await Promise.all(rows.map(async k => {
+        const isOpen = await hitungIsOpen(k.id, k.is_open);
+        return { ...k, is_open: isOpen };
+      }));
+
+      return res.json({ success: true, data: result });
 
     } else if (method === 'POST') {
       const { pengelola_id, nama, nama_kantin, deskripsi, lokasi, foto, is_open } = req.body;

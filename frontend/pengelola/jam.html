@@ -188,10 +188,10 @@ let jadwal   = [];
     });
   }
 
-  // Set toggle manual sesuai is_open kantin pertama
+  // Toggle manual mencerminkan is_open (override manual) di DB
   document.getElementById("manualToggle").checked = !!kantinList[0].is_open;
-  updateStatusBuka(!!kantinList[0].is_open);
 
+  // loadJadwal akan set status buka dari jadwal real-time
   await loadJadwal();
 })();
 
@@ -239,6 +239,9 @@ async function toggleManual(isOpen) {
 async function loadJadwal() {
   const res  = await fetch(`/api/jam/index.php?kantin_id=${kantinId}`);
   const data = await res.json();
+
+  // Update status buka dari jadwal real-time
+  updateStatusBuka(!!data.is_buka_sekarang);
 
   // Jika belum ada jadwal, buat default
   if (!data.data?.length) {
