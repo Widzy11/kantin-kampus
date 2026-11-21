@@ -454,9 +454,22 @@ const REFRESH_MS  = 5000;
   initSidebar();
   setActiveNav("nav-riwayat");
 
-  // Parse ?id= from URL
+  // Parse ?id= atau ?kode= dari URL
   const params = new URLSearchParams(window.location.search);
   pesananId = params.get("id");
+  const kodePesanan = params.get("kode");
+
+  // Jika pakai ?kode=, query langsung ke API by kode
+  if (!pesananId && kodePesanan) {
+    try {
+      const res  = await fetch(`/api/pesanan/index.php?kode=${encodeURIComponent(kodePesanan)}`, {
+        headers: authHeaders(), credentials: "include"
+      });
+      const data = await res.json();
+      if (data.success && data.data) pesananId = data.data.id;
+    } catch {}
+  }
+
   if (!pesananId) { showError(); return; }
 
   await loadTracking();

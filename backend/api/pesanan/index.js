@@ -6,19 +6,21 @@ export async function handlePesanan(req, res) {
   try {
     // ── GET: List pesanan atau detail by id ──
     if (method === 'GET') {
-      const { id } = req.query;
+      const { id, kode } = req.query;
       const user_id = req.user?.id;
       const role = req.user?.role;
 
-      // Detail pesanan by id
-      if (id) {
+      // Detail pesanan by id atau kode_pesanan
+      if (id || kode) {
+        const whereClause = id ? 'p.id = ?' : 'p.kode_pesanan = ?';
+        const whereVal    = id ? id : kode;
         const [rows] = await db.execute(
           `SELECT p.*, k.nama AS nama_kantin, u.nama AS nama_pembeli
            FROM pesanan p
            JOIN kantin k ON p.kantin_id = k.id
            JOIN users u ON p.pembeli_id = u.id
-           WHERE p.id = ?`,
-          [id]
+           WHERE ${whereClause}`,
+          [whereVal]
         );
         if (rows.length === 0) {
           return res.status(404).json({ success: false, message: "Pesanan tidak ditemukan." });
@@ -33,9 +35,9 @@ export async function handlePesanan(req, res) {
           `SELECT dp.*, (dp.harga * dp.jumlah) AS subtotal
            FROM detail_pesanan dp
            WHERE dp.pesanan_id = ?`,
-          [id]
+          [order.id]
         );
-        return res.json({ success: true, data: { ...rows[0], items } });
+        return res.json({ success: true, data: { ...order, items } });
       }
 
       // List pesanan — filter by role/user
