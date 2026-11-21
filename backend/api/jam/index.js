@@ -15,14 +15,16 @@ export async function handleJam(req, res) {
         [kantin_id]
       );
 
-      // Cek apakah kantin sekarang buka
+      // Cek apakah kantin sekarang buka — pakai is_open dari DB sebagai sumber utama
+      const [kantinRow] = await db.execute('SELECT is_open FROM kantin WHERE id = ? LIMIT 1', [kantin_id]);
+      const isOpenManual = kantinRow.length ? kantinRow[0].is_open : 0;
+
       const now   = new Date();
       const hari  = now.getDay(); // 0=Minggu
       const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
       const hariIni = rows.find(r => Number(r.hari) === hari);
-      const isBuka  = hariIni && hariIni.is_active &&
-                      waktu >= hariIni.jam_buka.slice(0,5) &&
-                      waktu <  hariIni.jam_tutup.slice(0,5);
+      // is_buka_sekarang = is_open di DB (toggle manual pengelola)
+      const isBuka  = !!isOpenManual;
 
       return res.json({
         success: true,
