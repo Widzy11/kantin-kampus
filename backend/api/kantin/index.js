@@ -45,9 +45,12 @@ export async function handleKantin(req, res) {
       const [rows] = await db.execute(sql, params);
 
       // Hitung is_open dinamis dari jadwal untuk setiap kantin
+      // is_open_manual = nilai asli dari DB (untuk toggle di UI)
+      // is_open = status real-time (untuk tampilan buka/tutup)
       const result = await Promise.all(rows.map(async k => {
-        const isOpen = await hitungIsOpen(k.id, k.is_open);
-        return { ...k, is_open: isOpen };
+        const isOpenManual = k.is_open;
+        const isOpenRealtime = await hitungIsOpen(k.id, k.is_open);
+        return { ...k, is_open: isOpenRealtime, is_open_manual: isOpenManual };
       }));
 
       return res.json({ success: true, data: result });

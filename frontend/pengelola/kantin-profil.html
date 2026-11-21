@@ -213,7 +213,10 @@ function renderKantin(k) {
   document.getElementById("fLokasi").value     = k.lokasi || "";
   document.getElementById("fFoto").value       = k.foto || "";
   document.getElementById("heroName").textContent = k.nama || "—";
-  document.getElementById("manualToggle").checked = !!k.is_open;
+  // is_open_manual = nilai toggle manual di DB
+  // is_open = status real-time (dari jadwal)
+  const isManual = k.is_open_manual !== undefined ? k.is_open_manual : k.is_open;
+  document.getElementById("manualToggle").checked = !!isManual;
   updateStatusBadge(!!k.is_open);
   previewFoto(k.foto || "");
 }

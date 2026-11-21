@@ -189,7 +189,7 @@ let jadwal   = [];
   }
 
   // Toggle manual mencerminkan is_open (override manual) di DB
-  document.getElementById("manualToggle").checked = !!kantinList[0].is_open;
+  document.getElementById("manualToggle").checked = !!(kantinList[0].is_open_manual ?? kantinList[0].is_open);
 
   // loadJadwal akan set status buka dari jadwal real-time
   await loadJadwal();
