@@ -124,8 +124,8 @@ export async function handlePesanan(req, res) {
       },{}));
 
       // Generate kode pesanan: PES-YYYYMMDD-XXXX
-      const now = new Date();
-      const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+      const nowDate = new Date();
+      const dateStr = `${nowDate.getFullYear()}${String(nowDate.getMonth() + 1).padStart(2, '0')}${String(nowDate.getDate()).padStart(2, '0')}`;
       const { randomBytes } = await import('node:crypto');
       const kodePesanan = `PES-${dateStr}-${randomBytes(4).toString('hex').toUpperCase()}`;
 
