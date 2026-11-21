@@ -82,7 +82,7 @@ export async function handlePesanan(req, res) {
         return res.status(422).json({ success: false, message: "Item pesanan tidak boleh kosong." });
       }
 
-      // Validasi kantin sedang buka (cek jadwal real-time)
+      // Validasi kantin sedang buka (cek is_open manual + jadwal real-time)
       const now   = new Date();
       const hari  = now.getDay();
       const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -97,17 +97,22 @@ export async function handlePesanan(req, res) {
         return res.status(422).json({ success: false, message: "Kantin tidak ditemukan." });
       }
       const kc = kantinCheck[0];
-      // Cek jadwal: jika ada jadwal hari ini, pakai jadwal. Jika tidak ada, pakai is_open manual.
-      let kantinBuka = false;
-      if (kc.is_active !== null) {
+
+      // Jika toggle manual = 0 (tutup paksa), tolak langsung
+      if (!kc.is_open) {
+        return res.status(400).json({ success: false, message: "Kantin sedang tutup. Pesanan tidak dapat dibuat." });
+      }
+
+      // Toggle manual = 1, tapi masih harus cek jadwal hari ini
+      let kantinBuka = true;
+      if (kc.is_active !== null && kc.is_active !== undefined) {
         // Ada jadwal hari ini — cek waktunya
-        kantinBuka = kc.is_active &&
+        kantinBuka = !!kc.is_active &&
           waktu >= (kc.jam_buka?.slice(0,5) || '00:00') &&
           waktu <  (kc.jam_tutup?.slice(0,5) || '23:59');
-      } else {
-        // Tidak ada jadwal — fallback ke toggle manual
-        kantinBuka = !!kc.is_open;
       }
+      // Jika tidak ada jadwal sama sekali, is_open=1 sudah cukup (buka manual)
+
       if (!kantinBuka) {
         return res.status(400).json({ success: false, message: "Kantin sedang tutup. Pesanan tidak dapat dibuat." });
       }

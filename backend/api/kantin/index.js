@@ -3,6 +3,9 @@ import db from '../../config/database.js';
 // Hitung apakah kantin sekarang buka berdasarkan jadwal, kecuali di-override manual
 async function hitungIsOpen(kantinId, isOpenManual) {
   try {
+    // Jika toggle manual = 0, tutup paksa — jadwal diabaikan
+    if (!isOpenManual) return 0;
+
     const now   = new Date();
     const hari  = now.getDay();
     const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
@@ -10,17 +13,17 @@ async function hitungIsOpen(kantinId, isOpenManual) {
       'SELECT * FROM jam_operasional WHERE kantin_id = $1 AND hari = $2 LIMIT 1',
       [kantinId, hari]
     );
-    // Jika tidak ada jadwal sama sekali, gunakan nilai manual
-    if (!rows.length) return isOpenManual;
+    // Tidak ada jadwal hari ini — gunakan is_open manual (sudah 1 dari pengecekan di atas)
+    if (!rows.length) return 1;
     const jadwal = rows[0];
-    // Jika hari ini tidak aktif di jadwal, tutup
+    // Hari ini tidak aktif di jadwal
     if (!jadwal.is_active) return 0;
     // Cek apakah waktu sekarang dalam jam operasional
     const jamBuka  = jadwal.jam_buka?.slice(0,5)  || '07:00';
     const jamTutup = jadwal.jam_tutup?.slice(0,5) || '17:00';
     return (waktu >= jamBuka && waktu < jamTutup) ? 1 : 0;
   } catch {
-    return isOpenManual;
+    return isOpenManual ? 1 : 0;
   }
 }
 
