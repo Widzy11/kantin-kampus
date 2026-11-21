@@ -207,22 +207,27 @@ export async function handlePesanan(req, res) {
 
       // Kirim notifikasi ke pembeli
       const pesanan = existing[0];
+      const estimasiText = estimasi_menit && req.user?.role !== 'pembeli'
+        ? ` Estimasi selesai: ${estimasi_menit} menit.`
+        : '';
+
       const statusMessages = {
-        dikonfirmasi: `Pesanan ${pesanan.kode_pesanan} telah dikonfirmasi.`,
-        diproses: `Pesanan ${pesanan.kode_pesanan} sedang diproses.`,
-        siap: `Pesanan ${pesanan.kode_pesanan} siap diambil!`,
-        selesai: `Pesanan ${pesanan.kode_pesanan} telah selesai. Terima kasih!`,
+        dikonfirmasi: `Pesanan ${pesanan.kode_pesanan} telah dikonfirmasi oleh kantin.${estimasiText}`,
+        diproses: `Pesanan ${pesanan.kode_pesanan} sedang diproses.${estimasiText}`,
+        siap: `Pesanan ${pesanan.kode_pesanan} siap diambil! Segera ambil pesananmu.`,
+        selesai: `Pesanan ${pesanan.kode_pesanan} selesai. Terima kasih telah memesan!`,
         dibatalkan: `Pesanan ${pesanan.kode_pesanan} dibatalkan.`
       };
 
+      const judulMap = {
+        dikonfirmasi: "✅ Pesanan Dikonfirmasi",
+        diproses: `🍳 Pesanan Sedang Diproses${estimasi_menit && req.user?.role !== 'pembeli' ? ` (~${estimasi_menit} menit)` : ''}`,
+        siap: "🎉 Pesanan Siap Diambil!",
+        selesai: "✔️ Pesanan Selesai",
+        dibatalkan: "❌ Pesanan Dibatalkan"
+      };
+
       if (statusMessages[status]) {
-        const judulMap = {
-          dikonfirmasi: "Pesanan Dikonfirmasi",
-          diproses: "Pesanan Diproses",
-          siap: "Pesanan Siap!",
-          selesai: "Pesanan Selesai",
-          dibatalkan: "Pesanan Dibatalkan"
-        };
         await db.execute(
           "INSERT INTO notifikasi (user_id, judul, pesan) VALUES (?, ?, ?)",
           [pesanan.pembeli_id, judulMap[status], statusMessages[status]]
