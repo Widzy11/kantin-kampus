@@ -1,4 +1,5 @@
 import db from '../../config/database.js';
+import { hitungStatusBuka } from '../../config/kantin-status.js';
 
 export async function handlePesanan(req, res) {
   const method = req.method;
@@ -82,15 +83,23 @@ export async function handlePesanan(req, res) {
         return res.status(422).json({ success: false, message: "Item pesanan tidak boleh kosong." });
       }
 
-      // Validasi kantin sedang buka — cek kolom is_open (diset manual pengelola)
+      // Validasi kantin sedang buka (cek is_open + jadwal real-time)
+      const hariPesan = new Date().getDay();
       const [kantinCheck] = await db.execute(
-        'SELECT is_open FROM kantin WHERE id = ? LIMIT 1',
-        [kantin_id]
+        `SELECT k.is_open, j.is_active, j.jam_buka, j.jam_tutup
+         FROM kantin k
+         LEFT JOIN jam_operasional j ON j.kantin_id = k.id AND j.hari = ?
+         WHERE k.id = ? LIMIT 1`,
+        [hariPesan, kantin_id]
       );
       if (!kantinCheck.length) {
         return res.status(422).json({ success: false, message: 'Kantin tidak ditemukan.' });
       }
-      if (!kantinCheck[0].is_open) {
+      const kc = kantinCheck[0];
+      const jadwalHariIni = (kc.is_active !== null && kc.is_active !== undefined)
+        ? { is_active: kc.is_active, jam_buka: kc.jam_buka, jam_tutup: kc.jam_tutup }
+        : null;
+      if (!hitungStatusBuka(kc.is_open, jadwalHariIni)) {
         return res.status(400).json({ success: false, message: 'Kantin sedang tutup. Pesanan tidak dapat dibuat.' });
       }
       const normalizedItems = Object.values(items.reduce((acc,item) => {

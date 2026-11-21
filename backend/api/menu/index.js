@@ -1,25 +1,42 @@
 import db from '../../config/database.js';
+import { hitungStatusBuka } from '../../config/kantin-status.js';
 
 export async function handleMenu(req, res) {
   const method = req.method;
   try {
     if (method === 'GET') {
       const { kantin_id, kategori_id } = req.query;
-      console.log('[MENU] GET kantin_id=', kantin_id);
+      const hari = new Date().getDay();
 
-      let sql = `SELECT m.*, k.nama AS nama_kantin, k.is_open AS kantin_is_open,
-                        km.nama AS nama_kategori
+      let sql = `SELECT m.*, k.nama AS nama_kantin, k.is_open AS _is_open,
+                        km.nama AS nama_kategori,
+                        j.is_active AS _j_aktif,
+                        j.jam_buka  AS _j_buka,
+                        j.jam_tutup AS _j_tutup
                  FROM menu m
                  JOIN kantin k ON m.kantin_id = k.id
                  LEFT JOIN kategori_menu km ON m.kategori_id = km.id
+                 LEFT JOIN jam_operasional j ON j.kantin_id = k.id AND j.hari = ?
                  WHERE m.is_available = 1`;
-      const params = [];
+      const params = [hari];
       if (kantin_id)   { sql += ' AND m.kantin_id = ?';   params.push(kantin_id); }
       if (kategori_id) { sql += ' AND m.kategori_id = ?'; params.push(kategori_id); }
       sql += ' ORDER BY m.nama ASC';
 
       const [rows] = await db.execute(sql, params);
-      return res.json({ success: true, data: rows, _v: 3 });
+
+      const data = rows.map(r => {
+        const { _is_open, _j_aktif, _j_buka, _j_tutup, ...rest } = r;
+        const jadwalHariIni = (_j_aktif !== null && _j_aktif !== undefined)
+          ? { is_active: _j_aktif, jam_buka: _j_buka, jam_tutup: _j_tutup }
+          : null;
+        return {
+          ...rest,
+          kantin_is_open: hitungStatusBuka(_is_open, jadwalHariIni)
+        };
+      });
+
+      return res.json({ success: true, data });
 
     } else if (method === 'POST') {
       const { kantin_id, kategori_id, nama, deskripsi, harga, foto, stok, is_available } = req.body;
@@ -62,7 +79,7 @@ export async function handleMenu(req, res) {
       return res.json({ success: true, message: 'Menu berhasil dihapus.' });
     }
   } catch (err) {
-    console.error('Menu handler error:', err.message);
+    console.error('Menu error:', err.message);
     return res.status(500).json({ success: false, message: err.message });
   }
 }
