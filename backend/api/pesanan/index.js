@@ -81,6 +81,36 @@ export async function handlePesanan(req, res) {
       if (!items || !Array.isArray(items) || items.length === 0) {
         return res.status(422).json({ success: false, message: "Item pesanan tidak boleh kosong." });
       }
+
+      // Validasi kantin sedang buka (cek jadwal real-time)
+      const now   = new Date();
+      const hari  = now.getDay();
+      const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const [kantinCheck] = await db.execute(
+        `SELECT k.is_open, j.is_active, j.jam_buka, j.jam_tutup
+         FROM kantin k
+         LEFT JOIN jam_operasional j ON j.kantin_id = k.id AND j.hari = $1
+         WHERE k.id = $2 LIMIT 1`,
+        [hari, kantin_id]
+      );
+      if (!kantinCheck.length) {
+        return res.status(422).json({ success: false, message: "Kantin tidak ditemukan." });
+      }
+      const kc = kantinCheck[0];
+      // Cek jadwal: jika ada jadwal hari ini, pakai jadwal. Jika tidak ada, pakai is_open manual.
+      let kantinBuka = false;
+      if (kc.is_active !== null) {
+        // Ada jadwal hari ini — cek waktunya
+        kantinBuka = kc.is_active &&
+          waktu >= (kc.jam_buka?.slice(0,5) || '00:00') &&
+          waktu <  (kc.jam_tutup?.slice(0,5) || '23:59');
+      } else {
+        // Tidak ada jadwal — fallback ke toggle manual
+        kantinBuka = !!kc.is_open;
+      }
+      if (!kantinBuka) {
+        return res.status(400).json({ success: false, message: "Kantin sedang tutup. Pesanan tidak dapat dibuat." });
+      }
       const normalizedItems = Object.values(items.reduce((acc,item) => {
         const key = String(item.menu_id);
         acc[key] = acc[key] || {menu_id:item.menu_id,jumlah:0};

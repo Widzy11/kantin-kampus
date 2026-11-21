@@ -398,7 +398,7 @@ function renderMenus() {
               <button class="btn btn-outline btn-sm" style="width:26px;height:26px;padding:0;font-size:14px" onclick="removeFromCart(${m.id})">−</button>
               <span style="font-size:12px;font-weight:700;color:var(--primary);min-width:16px;text-align:center">${inCart}</span>
             ` : ''}
-            <button class="menu-add-btn" ${m.stok <= 0 ? 'disabled style="opacity:0.4"' : `onclick="addToCart(${m.id})"`}>+</button>
+            <button class="menu-add-btn" ${(m.stok <= 0 || !m.kantin_is_open) ? 'disabled style="opacity:0.4"' : `onclick="addToCart(${m.id})"`}>+</button>
           </div>
         </div>
       </div>
