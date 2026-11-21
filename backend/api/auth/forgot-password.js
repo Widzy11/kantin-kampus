@@ -76,8 +76,8 @@ export async function handleForgotPassword(req, res) {
     if (!otp || !password) {
       return res.status(422).json({ success: false, message: 'OTP dan password baru wajib diisi.' });
     }
-    if (String(password).length < 6) {
-      return res.status(422).json({ success: false, message: 'Password minimal 6 karakter.' });
+    if (String(password).length < 8) {
+      return res.status(422).json({ success: false, message: 'Password minimal 8 karakter.' });
     }
 
     const key   = email.trim().toLowerCase();

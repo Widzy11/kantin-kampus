@@ -237,7 +237,7 @@ async function toggleManual(isOpen) {
 }
 
 async function loadJadwal() {
-  const res  = await fetch(`/api/jam/index.php?kantin_id=${kantinId}`);
+  const res  = await fetch(`/api/jam/index.php?kantin_id=${kantinId}`, { credentials: "include", headers: authHeaders() });
   const data = await res.json();
 
   // Update status buka dari jadwal real-time
@@ -302,7 +302,7 @@ async function saveJadwal() {
 
   try {
     const res  = await fetch("/api/jam/index.php", {
-      method: "PUT", headers: { "Content-Type": "application/json" },
+      method: "PUT", headers: authHeaders(),
       credentials: "include",
       body: JSON.stringify({ kantin_id: kantinId, jadwal: updated })
     });

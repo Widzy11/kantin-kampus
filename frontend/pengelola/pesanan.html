@@ -484,8 +484,21 @@ function exportCSV() {
   let url = "/api/export/laporan.php?format=csv";
   if (dari)   url += `&dari=${dari}`;
   if (sampai) url += `&sampai=${sampai}`;
-  window.open(url, "_blank");
-  showToast("Mengunduh laporan CSV...");
+  // Pakai fetch dengan token agar auth ikut terkirim
+  fetch(url, { credentials: "include", headers: authHeaders() })
+    .then(res => {
+      if (!res.ok) throw new Error("Gagal mengunduh laporan.");
+      return res.blob();
+    })
+    .then(blob => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `laporan-${dari || 'semua'}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("Laporan CSV berhasil diunduh.");
+    })
+    .catch(err => showToast(err.message, "error"));
 }
 
 // ── Scan QR Code ──────────────────────────────────────────────

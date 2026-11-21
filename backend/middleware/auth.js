@@ -39,7 +39,7 @@ export async function authenticate(req, res, next) {
     const [sessions] = await db.execute(
       `SELECT s.id_sesi, u.id, u.nim, u.nama, u.email, u.role, u.buyer_type, u.is_active, u.foto
        FROM t_sesi s JOIN users u ON u.id = s.user_id
-       WHERE s.id_sesi = $1 AND s.user_id = $2 AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.is_active = 1`,
+       WHERE s.id_sesi = ? AND s.user_id = ? AND s.revoked_at IS NULL AND s.expires_at > NOW() AND u.is_active = 1`,
       [payload.sid, payload.sub]
     );
     if (!sessions.length) return res.status(401).json({ success:false, message:'Sesi tidak berlaku. Silakan login kembali.' });
