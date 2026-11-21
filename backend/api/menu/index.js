@@ -20,6 +20,7 @@ export async function handleMenu(req, res) {
     if (method === 'GET') {
       const { kantin_id, kategori_id } = req.query;
       const hari = new Date().getDay();
+      console.log('[MENU] GET hari=', hari, 'kantin_id=', kantin_id);
 
       // Gunakan ? agar dikonversi toPostgres() secara konsisten
       let sql = `SELECT m.*, k.nama AS nama_kantin, k.is_open AS _raw_is_open,
@@ -47,7 +48,7 @@ export async function handleMenu(req, res) {
         };
       });
 
-      return res.json({ success: true, data });
+      return res.json({ success: true, data, _v: 2 });
 
     } else if (method === 'POST') {
       const { kantin_id, kategori_id, nama, deskripsi, harga, foto, stok, is_available } = req.body;
