@@ -1,54 +1,25 @@
 import db from '../../config/database.js';
 
-// Hitung status buka real-time:
-// is_open=0 = tutup paksa oleh pengelola (override)
-// is_open=1 = cek jadwal hari ini
-function hitungBuka(isOpen, jadwalAktif, jamBuka, jamTutup) {
-  if (!isOpen) return 0;
-  if (jadwalAktif === null || jadwalAktif === undefined) return 1;
-  if (!jadwalAktif) return 0;
-  const now   = new Date();
-  const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-  const buka  = jamBuka?.slice(0,5)  || '00:00';
-  const tutup = jamTutup?.slice(0,5) || '23:59';
-  return (waktu >= buka && waktu < tutup) ? 1 : 0;
-}
-
 export async function handleMenu(req, res) {
   const method = req.method;
   try {
     if (method === 'GET') {
       const { kantin_id, kategori_id } = req.query;
-      const hari = new Date().getDay();
-      console.log('[MENU] GET hari=', hari, 'kantin_id=', kantin_id);
+      console.log('[MENU] GET kantin_id=', kantin_id);
 
-      // Gunakan ? agar dikonversi toPostgres() secara konsisten
-      let sql = `SELECT m.*, k.nama AS nama_kantin, k.is_open AS _raw_is_open,
-                        km.nama AS nama_kategori,
-                        j.is_active AS _j_aktif,
-                        j.jam_buka  AS _j_buka,
-                        j.jam_tutup AS _j_tutup
+      let sql = `SELECT m.*, k.nama AS nama_kantin, k.is_open AS kantin_is_open,
+                        km.nama AS nama_kategori
                  FROM menu m
                  JOIN kantin k ON m.kantin_id = k.id
                  LEFT JOIN kategori_menu km ON m.kategori_id = km.id
-                 LEFT JOIN jam_operasional j ON j.kantin_id = k.id AND j.hari = ?
                  WHERE m.is_available = 1`;
-      const params = [hari];
+      const params = [];
       if (kantin_id)   { sql += ' AND m.kantin_id = ?';   params.push(kantin_id); }
       if (kategori_id) { sql += ' AND m.kategori_id = ?'; params.push(kategori_id); }
       sql += ' ORDER BY m.nama ASC';
 
       const [rows] = await db.execute(sql, params);
-
-      const data = rows.map(r => {
-        const { _raw_is_open, _j_aktif, _j_buka, _j_tutup, ...rest } = r;
-        return {
-          ...rest,
-          kantin_is_open: hitungBuka(_raw_is_open, _j_aktif, _j_buka, _j_tutup)
-        };
-      });
-
-      return res.json({ success: true, data, _v: 2 });
+      return res.json({ success: true, data: rows, _v: 3 });
 
     } else if (method === 'POST') {
       const { kantin_id, kategori_id, nama, deskripsi, harga, foto, stok, is_available } = req.body;

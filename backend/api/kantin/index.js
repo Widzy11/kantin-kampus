@@ -1,30 +1,9 @@
 import db from '../../config/database.js';
 
-// Hitung apakah kantin sekarang buka berdasarkan jadwal, kecuali di-override manual
-async function hitungIsOpen(kantinId, isOpenManual) {
-  try {
-    // Jika toggle manual = 0, tutup paksa — jadwal diabaikan
-    if (!isOpenManual) return 0;
-
-    const now   = new Date();
-    const hari  = now.getDay();
-    const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-    const [rows] = await db.execute(
-      'SELECT * FROM jam_operasional WHERE kantin_id = ? AND hari = ? LIMIT 1',
-      [kantinId, hari]
-    );
-    // Tidak ada jadwal hari ini — gunakan is_open manual (sudah 1 dari pengecekan di atas)
-    if (!rows.length) return 1;
-    const jadwal = rows[0];
-    // Hari ini tidak aktif di jadwal
-    if (!jadwal.is_active) return 0;
-    // Cek apakah waktu sekarang dalam jam operasional
-    const jamBuka  = jadwal.jam_buka?.slice(0,5)  || '07:00';
-    const jamTutup = jadwal.jam_tutup?.slice(0,5) || '17:00';
-    return (waktu >= jamBuka && waktu < jamTutup) ? 1 : 0;
-  } catch {
-    return isOpenManual ? 1 : 0;
-  }
+// Status kantin = nilai is_open di DB (diset manual oleh pengelola via toggle)
+// Jadwal otomatis hanya memperbarui is_open saat pengelola klik Simpan di Jam Operasional
+function hitungIsOpen(isOpenManual) {
+  return isOpenManual ? 1 : 0;
 }
 
 export async function handleKantin(req, res) {
@@ -44,13 +23,11 @@ export async function handleKantin(req, res) {
       sql += " GROUP BY k.id, u.nama ORDER BY k.nama ASC";
       const [rows] = await db.execute(sql, params);
 
-      // Hitung is_open dinamis dari jadwal untuk setiap kantin
-      // is_open_manual = nilai asli dari DB (untuk toggle di UI)
-      // is_open = status real-time (untuk tampilan buka/tutup)
-      const result = await Promise.all(rows.map(async k => {
-        const isOpenManual = k.is_open;
-        const isOpenRealtime = await hitungIsOpen(k.id, k.is_open);
-        return { ...k, is_open: isOpenRealtime, is_open_manual: isOpenManual };
+      // is_open = nilai manual dari DB, is_open_manual = sama (untuk UI toggle)
+      const result = rows.map(k => ({
+        ...k,
+        is_open: hitungIsOpen(k.is_open),
+        is_open_manual: k.is_open
       }));
 
       return res.json({ success: true, data: result });
