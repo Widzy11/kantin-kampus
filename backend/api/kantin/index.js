@@ -10,7 +10,7 @@ async function hitungIsOpen(kantinId, isOpenManual) {
     const hari  = now.getDay();
     const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     const [rows] = await db.execute(
-      'SELECT * FROM jam_operasional WHERE kantin_id = $1 AND hari = $2 LIMIT 1',
+      'SELECT * FROM jam_operasional WHERE kantin_id = ? AND hari = ? LIMIT 1',
       [kantinId, hari]
     );
     // Tidak ada jadwal hari ini — gunakan is_open manual (sudah 1 dari pengecekan di atas)

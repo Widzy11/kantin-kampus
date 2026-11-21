@@ -89,8 +89,8 @@ export async function handlePesanan(req, res) {
       const [kantinCheck] = await db.execute(
         `SELECT k.is_open, j.is_active, j.jam_buka, j.jam_tutup
          FROM kantin k
-         LEFT JOIN jam_operasional j ON j.kantin_id = k.id AND j.hari = $1
-         WHERE k.id = $2 LIMIT 1`,
+         LEFT JOIN jam_operasional j ON j.kantin_id = k.id AND j.hari = ?
+         WHERE k.id = ? LIMIT 1`,
         [hari, kantin_id]
       );
       if (!kantinCheck.length) {
