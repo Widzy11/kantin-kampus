@@ -376,21 +376,22 @@ function renderMenus() {
       : m.stok <= 10
         ? `<span style="position:absolute;top:8px;right:8px;background:var(--warning);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Sisa ${m.stok}</span>`
         : "";
-    const kantinTutupBadge = !m.kantin_is_open
-      ? `<span style="position:absolute;top:8px;left:8px;background:#555;color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Kantin Tutup</span>`
-      : "";
+    const kantinStatusBadge = m.kantin_is_open
+      ? `<span style="position:absolute;top:8px;left:8px;background:#22c55e;color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">🟢 Buka</span>`
+      : `<span style="position:absolute;top:8px;left:8px;background:#6b7280;color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">🔴 Tutup</span>`;
     const isClosed = !m.kantin_is_open || m.stok <= 0;
     return `
     <div class="menu-card" onclick="showMenuDetail(${m.id})" ${isClosed ? 'style="opacity:0.65"' : ''}>
       <div class="menu-img" style="position:relative">
-        ${imgHtml}${stokBadge}${kantinTutupBadge}
+        ${imgHtml}${stokBadge}${kantinStatusBadge}
       </div>
       <div class="menu-info">
         <div class="menu-name">${m.nama}</div>
         <div class="menu-desc">${m.deskripsi || m.nama_kategori || ""}</div>
         <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">
           <a href="kantin.html?id=${m.kantin_id}" onclick="event.stopPropagation()" style="color:var(--text-muted);text-decoration:none">📍 ${m.nama_kantin || ""}</a>
-        </div>        ${m.rata_rata ? `<div style="font-size:11px;color:var(--accent);margin-bottom:6px">${starRating(m.rata_rata)} <span style="color:var(--text-muted)">(${m.total_ulasan})</span></div>` : ''}
+        </div>
+        ${m.rata_rata ? `<div style="font-size:11px;color:var(--accent);margin-bottom:6px">${starRating(m.rata_rata)} <span style="color:var(--text-muted)">(${m.total_ulasan})</span></div>` : ''}
         <div class="menu-footer">
           <span class="menu-price">${rupiah(m.harga)}</span>
           <div style="display:flex;align-items:center;gap:4px" onclick="event.stopPropagation()">

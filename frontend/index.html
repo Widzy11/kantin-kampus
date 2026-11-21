@@ -362,12 +362,15 @@
         : m.stok <= 10
           ? `<span style="position:absolute;top:8px;right:8px;background:var(--warning);color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">Sisa ${m.stok}</span>`
           : "";
-      const addBtn = m.stok <= 0
-        ? `<button class="menu-add-btn" disabled style="opacity:0.4" title="Stok habis">+</button>`
+      const kantinStatusBadge = m.kantin_is_open
+        ? `<span style="position:absolute;top:8px;left:8px;background:#22c55e;color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">🟢 Buka</span>`
+        : `<span style="position:absolute;top:8px;left:8px;background:#6b7280;color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">🔴 Tutup</span>`;
+      const addBtn = (m.stok <= 0 || !m.kantin_is_open)
+        ? `<button class="menu-add-btn" disabled style="opacity:0.4" title="${m.stok <= 0 ? 'Stok habis' : 'Kantin tutup'}">+</button>`
         : `<button class="menu-add-btn" onclick="showLoginNudge()" title="Tambah ke keranjang">+</button>`;
       return `
-      <div class="menu-card">
-        <div class="menu-img" style="position:relative">${imgHtml}${stokBadge}</div>
+      <div class="menu-card" style="${!m.kantin_is_open ? 'opacity:0.65' : ''}">
+        <div class="menu-img" style="position:relative">${imgHtml}${stokBadge}${kantinStatusBadge}</div>
         <div class="menu-info">
           <div class="menu-name">${m.nama}</div>
           <div class="menu-desc">${m.deskripsi || m.nama_kategori || ""}</div>
