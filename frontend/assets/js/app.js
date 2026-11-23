@@ -45,6 +45,7 @@ async function requireLogin(expectedRole = null) {
     }
     localStorage.setItem("kantin_user", JSON.stringify(data.user));
     startNotifPolling(data.user.id);
+    if (data.user.role === 'pengelola') startPesananBadgePolling();
     return data.user;
   } catch {
     localStorage.removeItem("kantin_user");
@@ -282,6 +283,44 @@ function startNotifPolling(userId) {
   if (_notifPollTimer) return;
   _fetchNotif();
   _notifPollTimer = setInterval(_fetchNotif, 5000);
+}
+
+/** Polling pesanan pending untuk pengelola — update badge di menu Pesanan */
+let _pesananBadgePollTimer = null;
+let _lastPendingCount = -1;
+
+async function _fetchPesananPending() {
+  try {
+    const res  = await fetch("/api/pesanan/index.php", { credentials: "include", headers: authHeaders() });
+    const data = await res.json();
+    const pending = (data.data || []).filter(p =>
+      p.status === 'pending' || p.status === 'dikonfirmasi'
+    ).length;
+
+    // Update badge sidebar pesanan
+    const badgePesanan = document.getElementById("pesananBadge");
+    if (badgePesanan) {
+      badgePesanan.textContent = pending > 9 ? "9+" : pending;
+      badgePesanan.style.display = pending > 0 ? "inline-block" : "none";
+    }
+    // Update badge bottom navbar pesanan
+    const bnBadgePesanan = document.getElementById("bnPesananBadge");
+    if (bnBadgePesanan) {
+      bnBadgePesanan.textContent = pending > 9 ? "9+" : pending;
+      bnBadgePesanan.style.display = pending > 0 ? "" : "none";
+    }
+    // Suara dan notif jika ada pesanan baru
+    if (_lastPendingCount >= 0 && pending > _lastPendingCount) {
+      playNotifSound();
+    }
+    _lastPendingCount = pending;
+  } catch {}
+}
+
+function startPesananBadgePolling() {
+  if (_pesananBadgePollTimer) return;
+  _fetchPesananPending();
+  _pesananBadgePollTimer = setInterval(_fetchPesananPending, 10000);
 }
 
 /** Poll sekarang juga — panggil setelah event penting (bayar, terima pesanan, dll) */

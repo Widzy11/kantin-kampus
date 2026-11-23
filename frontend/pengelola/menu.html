@@ -28,7 +28,7 @@
     <nav class="sidebar-nav">
       <div class="nav-section-label">Kelola Kantin</div>
       <a class="nav-item" id="nav-dashboard"    href="dashboard.html"><span class="icon">🏠</span> Beranda</a>
-      <a class="nav-item" id="nav-pesanan"      href="pesanan.html"><span class="icon">📦</span> Pesanan Masuk</a>
+      <a class="nav-item" id="nav-pesanan" href="pesanan.html" style="position:relative"><span class="icon">📦</span> Pesanan Masuk<span id="pesananBadge" style="display:none;position:absolute;top:6px;right:10px;min-width:18px;height:18px;background:#dc3545;color:#fff;border-radius:9px;font-size:10px;font-weight:700;line-height:18px;text-align:center;padding:0 4px">0</span></a>
       <a class="nav-item" id="nav-menu"         href="menu.html"><span class="icon">🍱</span> Kelola Menu</a>
       <a class="nav-item" id="nav-kantin-profil" href="kantin-profil.html"><span class="icon">🏪</span> Profil Kantin</a>
       <a class="nav-item" id="nav-jam"          href="jam.html"><span class="icon">🕐</span> Jam Operasional</a>
@@ -611,7 +611,7 @@ async function confirmDelete() {
 <!-- Bottom Navbar (mobile) -->
 <nav class="bottom-nav">
   <a class="bottom-nav-item" href="dashboard.html"><span class="bn-icon">🏠</span><span class="bn-label">Beranda</span></a>
-  <a class="bottom-nav-item" href="pesanan.html"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span></a>
+  <a class="bottom-nav-item" href="pesanan.html" style="position:relative"><span class="bn-icon">📦</span><span class="bn-label">Pesanan</span><span class="bottom-nav-badge" id="bnPesananBadge"></span></a>
   <a class="bottom-nav-item active" href="menu.html"><span class="bn-icon">🍱</span><span class="bn-label">Menu</span></a>
   <a class="bottom-nav-item" href="notifikasi.html">
     <span class="bn-icon">🔔</span><span class="bn-label">Notifikasi</span>
