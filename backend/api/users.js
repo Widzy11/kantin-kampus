@@ -17,8 +17,8 @@ router.post('/avatar.php', async (req, res) => {
       return res.status(422).json({ success: false, message: 'Format foto tidak valid.' });
     }
     // Batasi ukuran ~1MB setelah base64
-    if (foto.length > 1400000) {
-      return res.status(422).json({ success: false, message: 'Ukuran foto maksimal 1MB.' });
+    if (foto.length > 7000000) {
+      return res.status(422).json({ success: false, message: 'Ukuran foto maksimal 5MB.' });
     }
     await db.execute('UPDATE users SET foto=? WHERE id=?', [foto, req.user.id]);
     return res.json({ success: true, message: 'Avatar berhasil diperbarui.', foto });

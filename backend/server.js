@@ -80,8 +80,8 @@ app.use((req, res, next) => {
   if (req.headers['content-type']?.includes('multipart/form-data')) return next();
   next();
 });
-app.use(express.json({limit:'150kb'}));
-app.use(express.urlencoded({extended:true,limit:'150kb'}));
+app.use(express.json({limit:'10mb'}));
+app.use(express.urlencoded({extended:true,limit:'10mb'}));
 
 app.get('/api', (req,res)=>res.json({success:true,service:'Kantin Kampus API',database:'supabase-postgresql'}));
 app.get('/api/health', async (req,res)=>{

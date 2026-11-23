@@ -148,7 +148,7 @@ function renderBigAvatar(user) {
 async function uploadAvatar(file) {
   return new Promise((resolve, reject) => {
     if (!file.type.startsWith('image/')) return reject(new Error('File harus berupa gambar.'));
-    if (file.size > 1024 * 1024) return reject(new Error('Ukuran foto maksimal 1MB.'));
+    if (file.size > 5 * 1024 * 1024) return reject(new Error('Ukuran foto maksimal 5MB.'));
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
