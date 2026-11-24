@@ -55,12 +55,9 @@ export async function handleJam(req, res) {
       }
 
       // Hitung status buka berdasarkan jadwal baru yang disimpan
-      const hari    = new Date().getDay();
-      const hariIni = jadwal.find(j => Number(j.hari) === hari) || null;
-      // is_open_manual tetap 1 (tidak diubah saat save jadwal)
-      // Tapi update is_open di DB supaya konsisten dengan jadwal baru
-      const isBuka = hitungStatusBuka(1, hariIni);
-      await db.execute('UPDATE kantin SET is_open=? WHERE id=?', [isBuka ? 1 : 0, kantin_id]);
+      // JANGAN update is_open di DB saat simpan jadwal.
+      // is_open hanya diubah oleh toggle manual pengelola di Profil Kantin / Jam Operasional.
+      // Status real-time dihitung saat request via hitungStatusBuka().
 
       return res.json({ success: true, message: 'Jadwal berhasil diperbarui.' });
     }

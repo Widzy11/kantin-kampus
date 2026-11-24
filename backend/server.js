@@ -100,8 +100,14 @@ app.get('/api/debug-env', (req,res)=>{
   vars.forEach(v => { status[v] = process.env[v] ? '✅ set' : '❌ MISSING'; });
   res.json({ status });
 });
-// Debug: lihat semua kantin beserta id
-app.get('/api/debug-kantin', async (req,res)=>{
+// Debug: reset is_open semua kantin ke 1 (buka)
+app.get('/api/debug-reset-isopen', async (req,res)=>{
+  try {
+    await db.execute('UPDATE kantin SET is_open = 1');
+    const [rows] = await db.execute('SELECT id, nama, is_open FROM kantin ORDER BY id');
+    res.json({ message: 'Semua kantin di-reset ke is_open=1', data: rows });
+  } catch(e) { res.status(500).json({ error: e.message }); }
+}); async (req,res)=>{
   try {
     const [rows] = await db.execute(`SELECT id, nama, pengelola_id, created_at FROM kantin ORDER BY nama, id ASC`);
     res.json({ total: rows.length, data: rows });
