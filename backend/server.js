@@ -107,7 +107,9 @@ app.get('/api/debug-reset-isopen', async (req,res)=>{
     const [rows] = await db.execute('SELECT id, nama, is_open FROM kantin ORDER BY id');
     res.json({ message: 'Semua kantin di-reset ke is_open=1', data: rows });
   } catch(e) { res.status(500).json({ error: e.message }); }
-}); async (req,res)=>{
+});
+// Debug: lihat semua kantin beserta id
+app.get('/api/debug-kantin', async (req,res)=>{
   try {
     const [rows] = await db.execute(`SELECT id, nama, pengelola_id, created_at FROM kantin ORDER BY nama, id ASC`);
     res.json({ total: rows.length, data: rows });
