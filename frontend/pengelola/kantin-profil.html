@@ -214,7 +214,7 @@ function renderKantin(k) {
   document.getElementById("fFoto").value       = k.foto || "";
   document.getElementById("heroName").textContent = k.nama || "—";
   // is_open_manual = nilai toggle manual di DB
-  // is_open = status real-time (dari jadwal)
+  // is_open = status real-time (dari jadwal + is_open_manual)
   const isManual = k.is_open_manual !== undefined ? k.is_open_manual : k.is_open;
   document.getElementById("manualToggle").checked = !!isManual;
   updateStatusBadge(!!k.is_open);
@@ -244,14 +244,29 @@ function updateStatusBadge(buka) {
 
 async function toggleStatus(isOpen) {
   if (!kantinId) return;
-  updateStatusBadge(isOpen);
   const res  = await fetch(`/api/kantin/index.php?id=${kantinId}`, {
     method: "PUT", headers: authHeaders(), credentials: "include",
     body: JSON.stringify({ is_open: isOpen ? 1 : 0 })
   });
   const data = await res.json();
-  if (data.success) showToast(isOpen ? "🟢 Kantin dibuka." : "🔴 Kantin ditutup.");
-  else showToast(data.message || "Gagal update status.", "error");
+  if (data.success) {
+    // Refresh data kantin dari API untuk dapat status real-time terbaru
+    const kr = await fetch("/api/kantin/index.php", { credentials: "include", headers: authHeaders() });
+    const kd = await kr.json();
+    kantinList = kd.data || [];
+    const k = kantinList.find(x => String(x.id) === String(kantinId));
+    if (k) {
+      document.getElementById("manualToggle").checked = !!k.is_open_manual ?? isOpen;
+      updateStatusBadge(!!k.is_open);
+    } else {
+      updateStatusBadge(isOpen);
+    }
+    showToast(isOpen ? "🟢 Kantin dibuka." : "🔴 Kantin ditutup.");
+  } else {
+    // Revert toggle jika gagal
+    document.getElementById("manualToggle").checked = !isOpen;
+    showToast(data.message || "Gagal update status.", "error");
+  }
 }
 
 async function saveKantin() {

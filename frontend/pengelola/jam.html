@@ -227,13 +227,18 @@ function updateStatusBuka(buka) {
 
 async function toggleManual(isOpen) {
   if (!kantinId) return;
-  updateStatusBuka(isOpen);
-  await fetch(`/api/kantin/index.php?id=${kantinId}`, {
-    method: "PUT", headers: { "Content-Type": "application/json" },
-    credentials: "include",
+  const res  = await fetch(`/api/kantin/index.php?id=${kantinId}`, {
+    method: "PUT", headers: authHeaders(), credentials: "include",
     body: JSON.stringify({ is_open: isOpen ? 1 : 0 })
   });
-  showToast(isOpen ? "Kantin dibuka." : "Kantin ditutup.");
+  const data = await res.json();
+  if (data.success) {
+    await loadJadwal(); // Refresh status real-time dari API
+    showToast(isOpen ? "🟢 Kantin dibuka." : "🔴 Kantin ditutup.");
+  } else {
+    document.getElementById("manualToggle").checked = !isOpen;
+    showToast(data.message || "Gagal.", "error");
+  }
 }
 
 async function loadJadwal() {
