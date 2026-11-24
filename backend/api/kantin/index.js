@@ -18,7 +18,10 @@ export async function handleKantin(req, res) {
       sql += ' GROUP BY k.id, u.nama ORDER BY k.nama ASC';
       const [rows] = await db.execute(sql, params);
 
-      const hari = new Date().getDay();
+      // Gunakan hari WIB (UTC+7)
+      const nowUtc  = new Date();
+      const wibDate = new Date(nowUtc.getTime() + (7 * 60 + nowUtc.getTimezoneOffset()) * 60000);
+      const hari    = wibDate.getDay();
 
       // Ambil jadwal hari ini untuk semua kantin sekaligus
       const kantinIds = rows.map(r => r.id);

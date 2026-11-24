@@ -23,9 +23,11 @@ export function hitungStatusBuka(isOpen, jadwalHariIni) {
   // Jadwal hari ini tidak aktif → tutup
   if (!jadwalHariIni.is_active) return 0;
 
-  // Cek apakah waktu sekarang dalam jam operasional
-  const now   = new Date();
-  const waktu = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  // Gunakan waktu WIB (UTC+7) agar konsisten dengan jadwal yang diisi pengelola
+  const now     = new Date();
+  const wibOffset = 7 * 60; // menit
+  const wibDate = new Date(now.getTime() + (wibOffset + now.getTimezoneOffset()) * 60000);
+  const waktu = `${String(wibDate.getHours()).padStart(2,'0')}:${String(wibDate.getMinutes()).padStart(2,'0')}`;
   const buka  = (jadwalHariIni.jam_buka  || '00:00').slice(0,5);
   const tutup = (jadwalHariIni.jam_tutup || '23:59').slice(0,5);
 

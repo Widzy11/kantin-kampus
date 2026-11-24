@@ -6,7 +6,9 @@ export async function handleMenu(req, res) {
   try {
     if (method === 'GET') {
       const { kantin_id, kategori_id } = req.query;
-      const hari = new Date().getDay();
+      const nowUtc  = new Date();
+      const wibDate = new Date(nowUtc.getTime() + (7 * 60 + nowUtc.getTimezoneOffset()) * 60000);
+      const hari    = wibDate.getDay();
 
       let sql = `SELECT m.*, k.nama AS nama_kantin, k.is_open AS _is_open,
                         km.nama AS nama_kategori,

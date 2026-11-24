@@ -86,7 +86,9 @@ export async function handlePesanan(req, res) {
       }
 
       // Validasi kantin sedang buka (cek is_open + jadwal real-time)
-      const hariPesan = new Date().getDay();
+      const nowUtc   = new Date();
+      const wibDate  = new Date(nowUtc.getTime() + (7 * 60 + nowUtc.getTimezoneOffset()) * 60000);
+      const hariPesan = wibDate.getDay();
       const [kantinCheck] = await db.execute(
         `SELECT k.is_open, j.is_active, j.jam_buka, j.jam_tutup
          FROM kantin k

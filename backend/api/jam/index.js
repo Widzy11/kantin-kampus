@@ -18,7 +18,9 @@ export async function handleJam(req, res) {
       const [kantinRow] = await db.execute('SELECT is_open FROM kantin WHERE id = ? LIMIT 1', [kantin_id]);
       const isOpenManual = kantinRow.length ? kantinRow[0].is_open : 0;
 
-      const hari    = new Date().getDay();
+      const nowUtc  = new Date();
+      const wibDate = new Date(nowUtc.getTime() + (7 * 60 + nowUtc.getTimezoneOffset()) * 60000);
+      const hari    = wibDate.getDay();
       const hariIni = rows.find(r => Number(r.hari) === hari) || null;
       const isBuka  = hitungStatusBuka(isOpenManual, hariIni);
 
