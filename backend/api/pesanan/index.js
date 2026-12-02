@@ -160,10 +160,42 @@ export async function handlePesanan(req, res) {
       // Kirim notifikasi ke pengelola kantin
       const [kantinRow] = await db.execute("SELECT pengelola_id FROM kantin WHERE id = ?", [kantin_id]);
       if (kantinRow.length > 0 && kantinRow[0].pengelola_id) {
+        const pengelolaId = kantinRow[0].pengelola_id;
         await db.execute(
           "INSERT INTO notifikasi (user_id, judul, pesan) VALUES (?, ?, ?)",
-          [kantinRow[0].pengelola_id, "Pesanan Baru", `Pesanan ${kodePesanan} menunggu pembayaran.`]
+          [pengelolaId, "Pesanan Baru", `Pesanan ${kodePesanan} menunggu pembayaran.`]
         );
+
+        // Cek stok menu setelah dikurangi — kirim peringatan jika stok rendah
+        const STOK_MIN = 5;
+        const menuIds = normalizedItems.map(i => i.menu_id);
+        if (menuIds.length) {
+          const placeholders = menuIds.map(() => '?').join(',');
+          const [stokRows] = await db.execute(
+            `SELECT id, nama, stok FROM menu WHERE id IN (${placeholders}) AND stok <= ? AND stok > 0`,
+            [...menuIds, STOK_MIN]
+          );
+          for (const m of stokRows) {
+            await db.execute(
+              "INSERT INTO notifikasi (user_id, judul, pesan) VALUES (?, ?, ?)",
+              [pengelolaId, "⚠️ Stok Hampir Habis",
+               `Stok menu "${m.nama}" tinggal ${m.stok} porsi. Segera lakukan pengisian ulang.`]
+            );
+          }
+          // Cek yang sudah habis (stok = 0)
+          const [habisRows] = await db.execute(
+            `SELECT id, nama FROM menu WHERE id IN (${placeholders}) AND stok = 0`,
+            menuIds
+          );
+          for (const m of habisRows) {
+            await db.execute(
+              "INSERT INTO notifikasi (user_id, judul, pesan) VALUES (?, ?, ?)",
+              [pengelolaId, "🚫 Stok Habis",
+               `Stok menu "${m.nama}" telah habis dan otomatis dinonaktifkan.`]
+            );
+            await db.execute("UPDATE menu SET is_available = 0 WHERE id = ?", [m.id]);
+          }
+        }
       }
 
       return res.status(201).json({ success: true, message: "Pesanan berhasil dibuat.", kode_pesanan: kodePesanan, pesanan_id: pesananId });
